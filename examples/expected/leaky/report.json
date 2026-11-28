@@ -1,13 +1,17 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T07:46:59-0800",
-  "git_commit": "4d0cdf467e34d6f0bdbc39c6da5e168d8ed63b1f",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:12:55-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
   "input": {
     "folder": "examples/leaky",
     "label": "example: leaky",
-    "vantage": null
+    "vantage": null,
+    "vantage_roles": null,
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -155,6 +159,12 @@
       },
       "verdict": "LEAK",
       "reason": "CI lower bound 0.975 > chance + margin 0.383",
+      "decision": {
+        "interval": "LEAK",
+        "permutation": "signal",
+        "vetoed_by": null,
+        "summary": "LEAK: the interval is above chance + margin (lower bound 0.975 > 0.383), and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.9874980465697765,
         "severity": "high"
@@ -298,6 +308,12 @@
       },
       "verdict": "INCONCLUSIVE",
       "reason": "CI [0.437, 0.725] straddles chance + margin 0.550",
+      "decision": {
+        "interval": "INCONCLUSIVE",
+        "permutation": "signal",
+        "vetoed_by": "both",
+        "summary": "INCONCLUSIVE, vetoed by both sides: [0.437, 0.725] straddles chance + margin 0.550, and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.19799498746867172,
         "severity": "none"
@@ -437,6 +453,12 @@
       },
       "verdict": "LEAK",
       "reason": "CI lower bound 1.000 > chance + margin 0.550",
+      "decision": {
+        "interval": "LEAK",
+        "permutation": "signal",
+        "vetoed_by": null,
+        "summary": "LEAK: the interval is above chance + margin (lower bound 1.000 > 0.550), and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 1.0,
         "severity": "high"
@@ -557,44 +579,44 @@
     "for_review": [
       {
         "attribute": "workflow",
-        "reason": "INCONCLUSIVE"
+        "reason": "INCONCLUSIVE, vetoed by both the interval and the permutation test"
       }
     ]
   },
   "runtime": {
-    "total_s": 53.1219866250176,
+    "total_s": 51.04482958302833,
     "stages_s": {
-      "collection": 0.06281645898707211,
-      "extraction": 2.5224144582170993,
-      "analysis": 50.40754854190163
+      "collection": 0.0626301250886172,
+      "extraction": 2.6641408749856055,
+      "analysis": 48.268187124980614
     },
     "analysis_by_attribute_s": {
-      "role": 17.210842333966866,
-      "workflow": 15.909065208863467,
-      "topology": 16.504113500006497
+      "role": 16.990775082958862,
+      "workflow": 15.273778333095834,
+      "topology": 15.16206566710025
     },
     "peak_rss_by_stage_mb": {
       "collection": {
-        "main_mb": 169.28125
+        "main_mb": 168.328125
       },
       "extraction": {
-        "main_mb": 242.125
+        "main_mb": 245.046875
       },
       "analysis:role": {
-        "main_mb": 245.1875,
-        "worker_mb": 181.171875
+        "main_mb": 247.296875,
+        "worker_mb": 180.421875
       },
       "analysis:workflow": {
-        "main_mb": 245.890625,
-        "worker_mb": 199.109375
+        "main_mb": 247.46875,
+        "worker_mb": 199.15625
       },
       "analysis:topology": {
-        "main_mb": 245.953125,
-        "worker_mb": 199.109375
+        "main_mb": 247.640625,
+        "worker_mb": 199.15625
       }
     },
-    "peak_rss_mb": 245.953125,
-    "peak_rss_children_mb": 199.109375,
+    "peak_rss_mb": 247.640625,
+    "peak_rss_children_mb": 199.15625,
     "workers": 14,
     "python": "3.12.1",
     "platform": "macOS-27.0.1-arm64-arm-64bit"

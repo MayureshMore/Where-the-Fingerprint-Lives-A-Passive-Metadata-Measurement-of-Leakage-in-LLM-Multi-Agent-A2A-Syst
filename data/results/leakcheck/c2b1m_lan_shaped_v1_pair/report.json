@@ -1,13 +1,23 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T23:31:53-0800",
-  "git_commit": "b02990e87d8dd999e59d030221f73f055908323b",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:09:42-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
   "input": {
     "folder": "data/subsets/c2b1m_lan_shaped_pair",
     "label": "C2B1M lan_shaped, view v1, pair",
-    "vantage": "v1"
+    "vantage": "v1",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge",
+        "ticket"
+      ]
+    ],
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -39,6 +49,13 @@
   "collection": {
     "folder": "data/subsets/c2b1m_lan_shaped_pair",
     "vantage": "v1",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge",
+        "ticket"
+      ]
+    ],
     "pcaps": 1250,
     "traces": 1250,
     "skipped": [],
@@ -137,6 +154,12 @@
       },
       "verdict": "INCONCLUSIVE",
       "reason": "CI [0.542, 0.598] straddles chance + margin 0.550",
+      "decision": {
+        "interval": "INCONCLUSIVE",
+        "permutation": "signal",
+        "vetoed_by": "both",
+        "summary": "INCONCLUSIVE, vetoed by both sides: [0.542, 0.598] straddles chance + margin 0.550, and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.142292409159805,
         "severity": "none"
@@ -276,34 +299,34 @@
     "for_review": [
       {
         "attribute": "task_type",
-        "reason": "INCONCLUSIVE; LEAK in the baseline"
+        "reason": "INCONCLUSIVE, vetoed by both the interval and the permutation test; LEAK in the baseline"
       }
     ]
   },
   "runtime": {
-    "total_s": 66.15684987488203,
+    "total_s": 64.48491024994291,
     "stages_s": {
-      "collection": 0.9866106249392033,
-      "extraction": 10.564810916781425,
-      "analysis": 54.48861320782453
+      "collection": 1.114831541897729,
+      "extraction": 10.163596583995968,
+      "analysis": 53.09790512500331
     },
     "analysis_by_attribute_s": {
-      "task_type": 54.23699241690338
+      "task_type": 52.83118679211475
     },
     "peak_rss_by_stage_mb": {
       "collection": {
-        "main_mb": 171.390625
+        "main_mb": 169.28125
       },
       "extraction": {
-        "main_mb": 246.6875
+        "main_mb": 246.125
       },
       "analysis:task_type": {
-        "main_mb": 298.8125,
-        "worker_mb": 358.265625
+        "main_mb": 304.5625,
+        "worker_mb": 368.96875
       }
     },
-    "peak_rss_mb": 298.8125,
-    "peak_rss_children_mb": 358.265625,
+    "peak_rss_mb": 304.5625,
+    "peak_rss_children_mb": 368.96875,
     "workers": 14,
     "python": "3.12.1",
     "platform": "macOS-27.0.1-arm64-arm-64bit"

@@ -14,11 +14,11 @@ th { color:var(--muted); font-weight:600; font-size:13px; }
 ul { margin:4px 0 0; padding-left:18px; } li { margin:2px 0; }
 </style></head><body>
 <h1>Leak check: C2B1M lan_shaped, view v2, pair</h1>
-<p class="meta">1250 traces from 1250 captures · a2a-leakcheck 0.3.1 ·
-2026-11-25T23:32:52-0800 · 58.3 s · peak memory 300 MB</p>
-<p><b>Audit completed</b>: 1 attributes, 0 LEAK, 0 NO LEAK, 1 INCONCLUSIVE.</p><p><b>Release policy satisfied</b> (baseline); exit 0.</p><p><b>For review</b>: task_type (INCONCLUSIVE; LEAK in the baseline).</p><div class="wrap"><table><thead><tr><th>Attribute</th><th>Verdict</th><th>Severity</th><th>macro-F1 [95% CI]</th>
-<th>Chance + margin</th><th>Permutation p</th><th>False positives (permuted)</th><th>Carried by</th><th>Why, and what to do</th></tr></thead>
-<tbody><tr><td>task_type</td><td class='INCONCLUSIVE'>INCONCLUSIVE</td><td>none</td><td>0.520 [0.494, 0.547]</td><td>0.550</td><td>0.050</td><td>0.00</td><td>—</td><td>CI upper bound 0.547 &lt;= chance + margin 0.550, but the permutation test finds a signal (p = 0.050 &lt;= 0.05): the two models disagree<ul><li><b>inconclusive</b>: The interval straddles chance + margin: more traces will narrow it. Re-run before treating this attribute as safe.</li></ul></td></tr></tbody></table></div>
+<p class="meta">1250 traces from 1250 captures · a2a-leakcheck 0.3.2 ·
+2026-11-28T13:11:25-0800 · 56.6 s · peak memory 299 MB</p>
+<p><b>Audit completed</b>: 1 attributes, 0 LEAK, 0 NO LEAK, 1 INCONCLUSIVE.</p><p><b>Release policy satisfied</b> (baseline); exit 0.</p><p><b>For review</b>: task_type (INCONCLUSIVE, vetoed by the permutation test; LEAK in the baseline).</p><div class="wrap"><table><thead><tr><th>Attribute</th><th>Verdict</th><th>Severity</th><th>macro-F1 [95% CI]</th>
+<th>Chance + margin</th><th>Permutation p</th><th>CI-only LEAKs, shuffled rf-light</th><th>Carried by</th><th>Why, and what to do</th></tr></thead>
+<tbody><tr><td>task_type</td><td class='INCONCLUSIVE'>INCONCLUSIVE</td><td>none</td><td>0.520 [0.494, 0.547]</td><td>0.550</td><td>0.050</td><td>0.00</td><td>—</td><td>Vetoed by the permutation test: CI upper bound 0.547 &lt;= chance + margin 0.550, but the permutation test finds a signal (p = 0.050 &lt;= 0.05): the two models disagree<ul><li><b>permutation-veto-no-leak</b>: The interval alone is at or below chance + margin, but the permutation test finds a signal (p at most alpha): the two models disagree. The main model&#x27;s interval puts any leak within the margin, while the permutation test&#x27;s model scores the real labels better than shuffled ones, so this is not a NO LEAK. Do not treat this attribute as safe. More traces narrow the interval; when p is close to alpha, --perm-max (e.g. 999) gives a finer p-value. Re-run before deciding.</li></ul></td></tr></tbody></table></div>
 <h2 style='font-size:16px'>Visible agents per topology</h2><div class='wrap'><table><thead><tr><th>Topology</th><th>Traces</th><th>diagnostics</th><th>knowledge</th></tr></thead><tbody><tr><td>edge_cloud</td><td>1250</td><td>1250</td><td>0</td></tr></tbody></table></div><p class='meta'>Traces in which each listed agent carries traffic; an agent never seen gives no role samples.</p>
 <p class="meta">Full numbers: report.json and report.md next to this file.</p>
 </body></html>

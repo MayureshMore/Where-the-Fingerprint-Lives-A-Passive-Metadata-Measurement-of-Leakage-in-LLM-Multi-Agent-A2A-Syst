@@ -1,13 +1,23 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T23:29:56-0800",
-  "git_commit": "b02990e87d8dd999e59d030221f73f055908323b",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:08:37-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
   "input": {
     "folder": "data/subsets/c2b1m_lan_padmax_pair",
     "label": "C2B1M lan_padmax, view v1, pair",
-    "vantage": "v1"
+    "vantage": "v1",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge",
+        "ticket"
+      ]
+    ],
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -39,6 +49,13 @@
   "collection": {
     "folder": "data/subsets/c2b1m_lan_padmax_pair",
     "vantage": "v1",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge",
+        "ticket"
+      ]
+    ],
     "pcaps": 500,
     "traces": 500,
     "skipped": [],
@@ -137,6 +154,12 @@
       },
       "verdict": "LEAK",
       "reason": "CI lower bound 0.652 > chance + margin 0.550",
+      "decision": {
+        "interval": "LEAK",
+        "permutation": "signal",
+        "vetoed_by": null,
+        "summary": "LEAK: the interval is above chance + margin (lower bound 0.652 > 0.550), and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.3878800244847991,
         "severity": "medium"
@@ -254,29 +277,29 @@
     "for_review": []
   },
   "runtime": {
-    "total_s": 49.21146075008437,
+    "total_s": 46.77238833298907,
     "stages_s": {
-      "collection": 0.8993214580696076,
-      "extraction": 15.758338958024979,
-      "analysis": 32.47754820808768
+      "collection": 0.9849166669882834,
+      "extraction": 15.297989125130698,
+      "analysis": 30.37697312515229
     },
     "analysis_by_attribute_s": {
-      "task_type": 32.23091245791875
+      "task_type": 30.12529862509109
     },
     "peak_rss_by_stage_mb": {
       "collection": {
-        "main_mb": 169.75
+        "main_mb": 170.203125
       },
       "extraction": {
-        "main_mb": 244.734375
+        "main_mb": 245.03125
       },
       "analysis:task_type": {
-        "main_mb": 265.859375,
-        "worker_mb": 275.390625
+        "main_mb": 268.34375,
+        "worker_mb": 278.921875
       }
     },
-    "peak_rss_mb": 265.859375,
-    "peak_rss_children_mb": 275.390625,
+    "peak_rss_mb": 268.34375,
+    "peak_rss_children_mb": 278.921875,
     "workers": 14,
     "python": "3.12.1",
     "platform": "macOS-27.0.1-arm64-arm-64bit"

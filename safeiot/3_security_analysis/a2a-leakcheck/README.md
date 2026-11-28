@@ -26,7 +26,8 @@ runs `python -m a2a_leakcheck run` on each arm and view's features from
    NO LEAK if its upper bound is at most chance + 0.05; INCONCLUSIVE otherwise.
 4. **Validation.** At least 20 samples per class in at least 5 groups, else INCONCLUSIVE. A
    label-permutation test (99 permutations, scored with a light random forest that also scores the
-   real labels): a LEAK with p > 0.05, or a NO LEAK with p ≤ 0.05, becomes INCONCLUSIVE. Labels are
+   real labels): a LEAK with p > 0.05, or a NO LEAK with p ≤ 0.05, becomes INCONCLUSIVE, and the
+   report records which side vetoed it (`decision.vetoed_by`: interval, permutation test or both). Labels are
    permuted by prompt group, as the cross-validation splits: whole groups exchange labels, and
    where a group's labels differ (the agents of one task, for role) they are shuffled within it.
 5. **Attribution.** The same cross-validation on each feature family alone (sizes; timing; counts

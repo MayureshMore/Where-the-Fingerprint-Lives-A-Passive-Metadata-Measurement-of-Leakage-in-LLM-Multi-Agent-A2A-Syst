@@ -23,7 +23,9 @@ Sidecar fields read (anything else is ignored):
                       each observer view sees (scripts/collect_session.py --placement edge-cloud).
                       With --vantage NAME only those endpoints' flows are kept, before feature
                       extraction; a trace in which the view sees nothing stays in, with all-zero
-                      features (the observer sees no traffic, which is itself an observation).
+                      features (the observer sees no traffic, which is itself an observation). The
+                      lists for NAME are the view's definition (summary vantage_roles), which
+                      --baseline compares.
 
 Traces that share a prompt are correlated, so they form one group: cross-validation never
 splits a group, and confidence intervals resample whole groups.
@@ -61,6 +63,7 @@ class Trace:
     role_keys: dict = field(default_factory=dict)  # "ip:port" or "port" → role, for features/roles.py
     escalated: bool | None = None                 # sidecar escalated (edge-cloud): did the edge call the cloud
     cloud_role: str | None = None                 # sidecar cloud_role: the cloud agent it called
+    view: tuple = ()                              # with --vantage: the agents the sidecar's vantages lists for it
 
 
 def _label(sidecar: dict, attribute: str) -> str | None:
@@ -96,8 +99,11 @@ def read_trace(pcap: Path, trace_attributes: list[str], vantage: str | None = No
         if seen is None:
             return None, f"no vantage {vantage!r} in the sidecar"
         endpoints = {e: r for e, r in endpoints.items() if r in seen}
+        view = tuple(sorted(str(r) for r in seen))
         if not endpoints:
             return None, f"vantage {vantage!r} lists no endpoint of agent_endpoints"
+    else:
+        view = ()
     port_role: dict[int, str] = {}
     for (_, port), role in sorted(endpoints.items(), key=lambda x: (x[0][1], str(x[0][0]))):
         port_role[port] = f"{port_role[port]}+{role}" if port in port_role else role
@@ -116,7 +122,7 @@ def read_trace(pcap: Path, trace_attributes: list[str], vantage: str | None = No
                  tls=not cleartext and sc.get("tls", True) is not False, endpoints=endpoints,
                  role_keys=role_keys(endpoints),
                  escalated={"yes": True, "true": True, "no": False, "false": False}.get(str(sc.get("escalated")).lower()),
-                 cloud_role=sc.get("cloud_role") or None), ""
+                 cloud_role=sc.get("cloud_role") or None, view=view), ""
 
 
 def collect(folder: Path, trace_attributes: list[str], strip_dir: Path | None = None,
@@ -164,8 +170,13 @@ def collect(folder: Path, trace_attributes: list[str], strip_dir: Path | None = 
             f"headers (first: {with_payload[0]}). leakcheck takes header-only captures: strip them "
             f"with scripts/strip_payload.py, or pass --strip to analyse header-only copies.")
     groups = [t.group_source for t in traces]
+    views = sorted({t.view for t in traces})
     return {"traces": traces, "skipped": skipped,
-            "summary": {"folder": str(folder), "vantage": vantage, "pcaps": len(pcaps), "traces": len(traces),
+            "summary": {"folder": str(folder), "vantage": vantage,
+                        # the view's definition: the agents the sidecars' vantages list for it (one list
+                        # per distinct definition; one list when every sidecar agrees)
+                        **({"vantage_roles": [list(v) for v in views]} if vantage is not None else {}),
+                        "pcaps": len(pcaps), "traces": len(traces),
                         **({"cleartext_traces": n} if (n := sum(not t.tls for t in traces)) else {}),
                         "skipped": skipped, "stripped_copies": stripped, "other_host_packets": other,
                         "group_source": {s: groups.count(s) for s in sorted(set(groups))}}}

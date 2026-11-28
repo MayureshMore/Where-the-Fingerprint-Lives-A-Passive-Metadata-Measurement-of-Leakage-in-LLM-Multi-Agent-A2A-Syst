@@ -1,6 +1,6 @@
 # Leak check: C2 lan_padmax, view v2
 
-1000 traces from 1000 captures in `1_analysis_object/a2a-leakcheck/downloads/data/raw_c2_padmax` (0 skipped, 0 analysed as stripped copies). a2a-leakcheck 0.3.1, 2026-11-25T07:50:24-0800.
+1000 traces from 1000 captures in `1_analysis_object/a2a-leakcheck/downloads/data/raw_c2_padmax` (0 skipped, 0 analysed as stripped copies). a2a-leakcheck 0.3.2, 2026-11-28T13:18:42-0800.
 
 **Audit completed**: 4 attributes, 3 LEAK, 1 NO LEAK, 0 INCONCLUSIVE.
 
@@ -8,7 +8,7 @@
 
 Vantage `v2`: only the flows of the endpoints this observer sees (the sidecars' `vantages`). 250 of 1000 traces show no flow there (250 expected: not escalated, per the sidecar, and this view sees only cloud agents; 0 unexpectedly empty); they stay in the analysis with all-zero features, since seeing nothing is what this observer sees for them.
 
-Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + 0.05; NO LEAK if the upper bound is at most chance + 0.05; INCONCLUSIVE otherwise, or when the minimum-sample check fails, or when a LEAK fails the label-permutation test (p > 0.05, 99 permutations scored with RF-LIGHT). 5-fold grouped CV, GBT, 1000 cluster-bootstrap resamples, seed 42.
+Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + 0.05 and the label-permutation test, when run, finds a signal (p <= 0.05); NO LEAK if the upper bound is at most chance + 0.05 and the test finds none; otherwise INCONCLUSIVE, vetoed by the interval (it straddles chance + 0.05), by the permutation test (it contradicts what the interval alone says), or by both, or set by the minimum-sample check (99 permutations scored with RF-LIGHT). 5-fold grouped CV, GBT, 1000 cluster-bootstrap resamples, seed 42.
 
 Visible agents per topology: traces in which each agent listed in `agent_endpoints` carries traffic. An agent never seen gives no role samples.
 
@@ -16,7 +16,7 @@ Visible agents per topology: traces in which each agent listed in `agent_endpoin
 |---|---|---|---|
 | edge_cloud | 1000 | 500 | 250 |
 
-| Attribute | Verdict | Severity | macro-F1 [95% CI] | Chance + margin | Permutation p | False positives on permuted labels | Leak carried by |
+| Attribute | Verdict | Severity | macro-F1 [95% CI] | Chance + margin | Permutation p | CI-only LEAKs of the shuffled rf-light | Leak carried by |
 |---|---|---|---|---|---|---|---|
 | task_type | **LEAK** | high | 0.889 [0.870, 0.907] | 0.300 | 0.010 | 0.00 | timing (alone matches all) |
 | escalated | **LEAK** | high | 1.000 [1.000, 1.000] | 0.550 | 0.010 | 0.00 | first_request_bytes alone |
@@ -41,7 +41,7 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 0.85 (share of the way from chance to perfect); severity high.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (982 groups): macro-F1 0.894 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.244, max 0.288; verdicts on permuted labels: 0 LEAK, 94 NO LEAK, 5 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (982 groups): macro-F1 0.894 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.244, max 0.288; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 0 LEAK, 94 NO LEAK, 5 INCONCLUSIVE.
 
 - **padding-not-enough-timing**: The requests are padded, yet the attribute still leaks and timing carries it: padding is not enough. Shape the response timing as well (replies at a fixed rate or in batches, delays that do not follow the work done), then re-run the audit.
 
@@ -63,7 +63,7 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 1.00 (share of the way from chance to perfect); severity high.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (982 groups): macro-F1 1.000 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.493, max 0.547; verdicts on permuted labels: 0 LEAK, 96 NO LEAK, 3 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (982 groups): macro-F1 1.000 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.493, max 0.547; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 0 LEAK, 96 NO LEAK, 3 INCONCLUSIVE.
 
 - **hide-escalation**: Whether the edge called the cloud is visible from the connections themselves, and padding cannot hide a call that did or did not happen. Make every task look alike upstream: dummy cloud calls at a fixed rate (cover traffic), or send every task to the cloud. Then re-run the audit.
 
@@ -85,7 +85,7 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 0.99 (share of the way from chance to perfect); severity high.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (736 groups): macro-F1 0.995 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.501, max 0.563; verdicts on permuted labels: 0 LEAK, 72 NO LEAK, 27 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (736 groups): macro-F1 0.995 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.501, max 0.563; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 0 LEAK, 72 NO LEAK, 27 INCONCLUSIVE.
 
 - **one-cloud-front-end**: Each cloud agent has its own address and TLS server name, which tell an observer which agent served the task whatever the traffic's shape (this audit scores the shape alone). Put the cloud agents behind one front end, one address and server name, then re-run the audit to see whether the shape still gives the agent away.
 
@@ -107,15 +107,15 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 0.01 (share of the way from chance to perfect); severity none.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (982 groups): macro-F1 0.255 on the real labels): p = 0.220; permuted-label macro-F1 mean 0.244, max 0.292; verdicts on permuted labels: 0 LEAK, 93 NO LEAK, 6 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (982 groups): macro-F1 0.255 on the real labels): p = 0.220; permuted-label macro-F1 mean 0.244, max 0.292; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 0 LEAK, 93 NO LEAK, 6 INCONCLUSIVE.
 
 ## Runtime
 
-187.2 s in all (features 0.0 s, analysis 187.2 s); peak memory 197 MB in the main process, up to 278 MB in each of 14 worker processes.
+155.0 s in all (features 0.0 s, analysis 155.0 s); peak memory 203 MB in the main process, up to 282 MB in each of 14 worker processes.
 
 | Stage | Time (s) | Peak so far, main (MB) | Peak so far, one worker (MB) |
 |---|---|---|---|
-| analysis:task_type | 63.8 | 186 | 277 |
-| analysis:escalated | 45.7 | 191 | 277 |
-| analysis:cloud_role | 32.6 | 195 | 277 |
-| analysis:audit_null | 44.3 | 197 | 278 |
+| analysis:task_type | 44.4 | 185 | 271 |
+| analysis:escalated | 33.9 | 190 | 271 |
+| analysis:cloud_role | 31.7 | 199 | 271 |
+| analysis:audit_null | 44.2 | 203 | 282 |

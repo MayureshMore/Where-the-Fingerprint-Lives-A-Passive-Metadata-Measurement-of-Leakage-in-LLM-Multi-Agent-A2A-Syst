@@ -1,13 +1,22 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T07:48:38-0800",
-  "git_commit": "4d0cdf467e34d6f0bdbc39c6da5e168d8ed63b1f",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:11:43-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
   "input": {
     "folder": "examples/c2_lan",
     "label": "example: c2_lan, view v2",
-    "vantage": "v2"
+    "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -39,6 +48,12 @@
   "collection": {
     "folder": "examples/c2_lan",
     "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
     "pcaps": 40,
     "traces": 40,
     "skipped": [],
@@ -136,6 +151,12 @@
       },
       "verdict": "LEAK",
       "reason": "CI lower bound 0.642 > chance + margin 0.550",
+      "decision": {
+        "interval": "LEAK",
+        "permutation": "signal",
+        "vetoed_by": null,
+        "summary": "LEAK: the interval is above chance + margin (lower bound 0.642 > 0.550), and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.5474544311753613,
         "severity": "medium"
@@ -249,29 +270,29 @@
     "for_review": []
   },
   "runtime": {
-    "total_s": 24.95985758281313,
+    "total_s": 16.77771724993363,
     "stages_s": {
-      "collection": 0.047680624993517995,
-      "extraction": 1.4937775419093668,
-      "analysis": 23.284985041012987
+      "collection": 0.0451832499820739,
+      "extraction": 1.458898999961093,
+      "analysis": 15.225372083950788
     },
     "analysis_by_attribute_s": {
-      "task_type": 23.02368245786056
+      "task_type": 14.97418920788914
     },
     "peak_rss_by_stage_mb": {
       "collection": {
-        "main_mb": 169.671875
+        "main_mb": 168.03125
       },
       "extraction": {
-        "main_mb": 241.03125
+        "main_mb": 237.84375
       },
       "analysis:task_type": {
-        "main_mb": 242.78125,
-        "worker_mb": 196.171875
+        "main_mb": 240.453125,
+        "worker_mb": 192.5
       }
     },
-    "peak_rss_mb": 242.78125,
-    "peak_rss_children_mb": 196.171875,
+    "peak_rss_mb": 240.453125,
+    "peak_rss_children_mb": 192.5,
     "workers": 14,
     "python": "3.12.1",
     "platform": "macOS-27.0.1-arm64-arm-64bit"

@@ -21,6 +21,14 @@
 #   too_few_samples                   true when the minimum-sample check failed
 #   permutation_rejects               true when the label-permutation test ran and p <= alpha: the
 #                                     labels carry a signal, whatever the interval says
+#   interval_verdict                  what the interval alone says: LEAK | NO LEAK | INCONCLUSIVE
+#                                     (null when the minimum-sample check failed)
+#   vetoed_by                         for an INCONCLUSIVE, which side kept it from LEAK or NO LEAK:
+#                                     "permutation test" (the interval alone says LEAK or NO LEAK,
+#                                     and the test contradicts it), "interval" (the interval
+#                                     straddles; the test finds no signal or did not run), "both"
+#                                     (the interval straddles and the test finds a signal), or
+#                                     "minimum-sample check"; null for LEAK and NO LEAK
 #   vantage                           the observer view audited (--vantage), or null
 #   padded                            every trace's sidecar has pad_buckets: the deployment pads
 #                                     its requests (scripts/collect_session.py, arm option pad=...)
@@ -119,6 +127,24 @@ rules:
       compare with the audit of a view without them, then re-run. Do not treat this attribute as
       safe.
 
+  - id: permutation-veto-no-leak
+    when: {verdict: INCONCLUSIVE, vetoed_by: permutation test, interval_verdict: NO LEAK}
+    hint: >-
+      The interval alone is at or below chance + margin, but the permutation test finds a signal
+      (p at most alpha): the two models disagree. The main model's interval puts any leak within
+      the margin, while the permutation test's model scores the real labels better than shuffled
+      ones, so this is not a NO LEAK. Do not treat this attribute as safe. More traces narrow the
+      interval; when p is close to alpha, --perm-max (e.g. 999) gives a finer p-value. Re-run
+      before deciding.
+
+  - id: permutation-veto-leak
+    when: {verdict: INCONCLUSIVE, vetoed_by: permutation test, interval_verdict: LEAK}
+    hint: >-
+      The interval alone is above chance + margin, but the permutation test finds no signal (p
+      above alpha): the real labels are not shown to score better than shuffled ones, so this is
+      not a LEAK yet. More traces, or --perm-max (e.g. 999) when p is close to alpha, settle it.
+      Do not treat this attribute as safe meanwhile.
+
   - id: collect-more
     when: {verdict: INCONCLUSIVE, too_few_samples: true}
     hint: >-
@@ -126,7 +152,7 @@ rules:
       class, from at least as many prompt groups as folds).
 
   - id: inconclusive
-    when: {verdict: INCONCLUSIVE, too_few_samples: false}
+    when: {verdict: INCONCLUSIVE, too_few_samples: false, vetoed_by: [interval, both]}
     hint: >-
       The interval straddles chance + margin: more traces will narrow it. Re-run before
       treating this attribute as safe.

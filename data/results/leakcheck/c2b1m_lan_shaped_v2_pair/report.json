@@ -1,13 +1,22 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T23:32:52-0800",
-  "git_commit": "b02990e87d8dd999e59d030221f73f055908323b",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:11:25-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
   "input": {
     "folder": "data/subsets/c2b1m_lan_shaped_pair",
     "label": "C2B1M lan_shaped, view v2, pair",
-    "vantage": "v2"
+    "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -39,6 +48,12 @@
   "collection": {
     "folder": "data/subsets/c2b1m_lan_shaped_pair",
     "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
     "pcaps": 1250,
     "traces": 1250,
     "skipped": [],
@@ -136,6 +151,12 @@
       },
       "verdict": "INCONCLUSIVE",
       "reason": "CI upper bound 0.547 <= chance + margin 0.550, but the permutation test finds a signal (p = 0.050 <= 0.05): the two models disagree",
+      "decision": {
+        "interval": "NO LEAK",
+        "permutation": "signal",
+        "vetoed_by": "permutation test",
+        "summary": "INCONCLUSIVE, vetoed by the permutation test: the interval alone says NO LEAK (upper bound 0.547 <= 0.550), but the permutation test finds a signal (p = 0.050 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.03996067678932125,
         "severity": "none"
@@ -214,8 +235,8 @@
       },
       "mitigations": [
         {
-          "id": "inconclusive",
-          "hint": "The interval straddles chance + margin: more traces will narrow it. Re-run before treating this attribute as safe."
+          "id": "permutation-veto-no-leak",
+          "hint": "The interval alone is at or below chance + margin, but the permutation test finds a signal (p at most alpha): the two models disagree. The main model's interval puts any leak within the margin, while the permutation test's model scores the real labels better than shuffled ones, so this is not a NO LEAK. Do not treat this attribute as safe. More traces narrow the interval; when p is close to alpha, --perm-max (e.g. 999) gives a finer p-value. Re-run before deciding."
         }
       ]
     }
@@ -271,33 +292,33 @@
     "for_review": [
       {
         "attribute": "task_type",
-        "reason": "INCONCLUSIVE; LEAK in the baseline"
+        "reason": "INCONCLUSIVE, vetoed by the permutation test; LEAK in the baseline"
       }
     ]
   },
   "runtime": {
-    "total_s": 58.302629000041634,
+    "total_s": 56.64624362485483,
     "stages_s": {
-      "collection": 0.7650670830626041,
-      "extraction": 9.644815499894321,
-      "analysis": 47.77983820904046
+      "collection": 0.7694069589488208,
+      "extraction": 9.45025479211472,
+      "analysis": 46.315895832842216
     },
     "analysis_by_attribute_s": {
-      "task_type": 47.49414537497796
+      "task_type": 46.090635375119746
     },
     "peak_rss_by_stage_mb": {
       "collection": {
-        "main_mb": 172.109375
+        "main_mb": 171.234375
       },
       "extraction": {
-        "main_mb": 246.1875
+        "main_mb": 247.328125
       },
       "analysis:task_type": {
-        "main_mb": 300.4375,
+        "main_mb": 298.90625,
         "worker_mb": 332.109375
       }
     },
-    "peak_rss_mb": 300.4375,
+    "peak_rss_mb": 298.90625,
     "peak_rss_children_mb": 332.109375,
     "workers": 14,
     "python": "3.12.1",

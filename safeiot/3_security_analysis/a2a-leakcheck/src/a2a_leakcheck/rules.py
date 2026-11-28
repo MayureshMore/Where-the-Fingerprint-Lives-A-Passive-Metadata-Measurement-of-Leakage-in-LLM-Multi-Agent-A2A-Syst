@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from a2a_leakcheck.analyze import decision_of
+
 DEFAULT_RULES = Path(__file__).with_name("rules.yaml")
 
 
@@ -31,6 +33,7 @@ def facts(attribute: str, result: dict, ctx: dict | None = None) -> dict:
     attr = result.get("attribution") or {}
     fams = attr.get("families", {})
     single = attr.get("single_request_size") or {}
+    dec = decision_of(result)
     return {
         "attribute": attribute,
         "verdict": result["verdict"],
@@ -42,6 +45,8 @@ def facts(attribute: str, result: dict, ctx: dict | None = None) -> dict:
                                for f, v in fams.items()},
         "too_few_samples": not result["validation"]["min_samples"]["ok"],
         "permutation_rejects": _rejects(result),
+        "interval_verdict": dec.get("interval"),
+        "vetoed_by": dec.get("vetoed_by"),
         "vantage": ctx.get("vantage"),
         "padded": bool(ctx.get("padded", False)),
         "unpadded_in_view": bool(ctx.get("unpadded_in_view", False)),

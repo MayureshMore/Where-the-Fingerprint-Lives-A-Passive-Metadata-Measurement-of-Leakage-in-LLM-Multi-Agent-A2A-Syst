@@ -1,14 +1,14 @@
 # Leak check: example: leaky
 
-40 traces from 40 captures in `examples/leaky` (0 skipped, 0 analysed as stripped copies). a2a-leakcheck 0.3.1, 2026-11-25T07:46:59-0800.
+40 traces from 40 captures in `examples/leaky` (0 skipped, 0 analysed as stripped copies). a2a-leakcheck 0.3.2, 2026-11-28T13:12:55-0800.
 
 **Audit completed**: 3 attributes, 2 LEAK, 0 NO LEAK, 1 INCONCLUSIVE.
 
 **Release policy**: none configured, so the run exits 0 whatever the verdicts (gate a release with --baseline, --fail-on-leak, --strict or --require).
 
-**For review**: workflow (INCONCLUSIVE).
+**For review**: workflow (INCONCLUSIVE, vetoed by both the interval and the permutation test).
 
-Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + 0.05; NO LEAK if the upper bound is at most chance + 0.05; INCONCLUSIVE otherwise, or when the minimum-sample check fails, or when a LEAK fails the label-permutation test (p > 0.05, 99 permutations scored with RF-LIGHT). 5-fold grouped CV, GBT, 1000 cluster-bootstrap resamples, seed 42.
+Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + 0.05 and the label-permutation test, when run, finds a signal (p <= 0.05); NO LEAK if the upper bound is at most chance + 0.05 and the test finds none; otherwise INCONCLUSIVE, vetoed by the interval (it straddles chance + 0.05), by the permutation test (it contradicts what the interval alone says), or by both, or set by the minimum-sample check (99 permutations scored with RF-LIGHT). 5-fold grouped CV, GBT, 1000 cluster-bootstrap resamples, seed 42.
 
 Visible agents per topology: traces in which each agent listed in `agent_endpoints` carries traffic. An agent never seen gives no role samples.
 
@@ -17,7 +17,7 @@ Visible agents per topology: traces in which each agent listed in `agent_endpoin
 | chain | 20 | 20 | 0 | 20 | 20 |
 | star | 20 | 20 | 0 | 20 | 20 |
 
-| Attribute | Verdict | Severity | macro-F1 [95% CI] | Chance + margin | Permutation p | False positives on permuted labels | Leak carried by |
+| Attribute | Verdict | Severity | macro-F1 [95% CI] | Chance + margin | Permutation p | CI-only LEAKs of the shuffled rf-light | Leak carried by |
 |---|---|---|---|---|---|---|---|
 | role | **LEAK** | high | 0.992 [0.975, 1.000] | 0.383 | 0.010 | 0.02 | timing |
 | workflow | **INCONCLUSIVE** | none | 0.599 [0.437, 0.725] | 0.550 | 0.010 | 0.01 | — |
@@ -41,7 +41,7 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 0.99 (share of the way from chance to perfect); severity high.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (40 groups, 40 permuted within): macro-F1 0.983 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.328, max 0.485; verdicts on permuted labels: 2 LEAK, 37 NO LEAK, 60 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (40 groups, 40 permuted within): macro-F1 0.983 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.328, max 0.485; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 2 LEAK, 37 NO LEAK, 60 INCONCLUSIVE.
 
 - **shape-timing**: Timing carries the leak. Add jitter and reordering to delegations (defense=rate), or batch responses so their timing no longer follows the work done.
 
@@ -51,7 +51,7 @@ A role verdict holds for the topologies in the captures; a role profile need not
 
 ## workflow
 
-**INCONCLUSIVE**: CI [0.437, 0.725] straddles chance + margin 0.550.
+**INCONCLUSIVE** (vetoed by both the interval and the permutation test): CI [0.437, 0.725] straddles chance + margin 0.550.
 
 40 samples in 40 groups; classes code_review 20, support_triage 20.
 
@@ -67,7 +67,7 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 0.20 (share of the way from chance to perfect); severity none.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (40 groups): macro-F1 0.725 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.505, max 0.721; verdicts on permuted labels: 1 LEAK, 13 NO LEAK, 85 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (40 groups): macro-F1 0.725 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.505, max 0.721; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 1 LEAK, 13 NO LEAK, 85 INCONCLUSIVE.
 
 - **inconclusive**: The interval straddles chance + margin: more traces will narrow it. Re-run before treating this attribute as safe.
 
@@ -89,7 +89,7 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 1.00 (share of the way from chance to perfect); severity high.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (40 groups): macro-F1 1.000 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.523, max 0.750; verdicts on permuted labels: 2 LEAK, 12 NO LEAK, 85 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (40 groups): macro-F1 1.000 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.523, max 0.750; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 2 LEAK, 12 NO LEAK, 85 INCONCLUSIVE.
 
 - **pad-messages**: Message sizes carry the leak, beyond any single request. Pad streamed response events to fixed cells (defense=pad) as well as request bodies to buckets.
 
@@ -97,12 +97,12 @@ Permutation test (rf-light, 99 permutations, labels permuted by prompt group (40
 
 ## Runtime
 
-53.1 s in all (collection 0.1 s, extraction 2.5 s, analysis 50.4 s); peak memory 246 MB in the main process, up to 199 MB in each of 14 worker processes.
+51.0 s in all (collection 0.1 s, extraction 2.7 s, analysis 48.3 s); peak memory 248 MB in the main process, up to 199 MB in each of 14 worker processes.
 
 | Stage | Time (s) | Peak so far, main (MB) | Peak so far, one worker (MB) |
 |---|---|---|---|
-| collection | 0.1 | 169 | — |
-| extraction | 2.5 | 242 | — |
-| analysis:role | 17.2 | 245 | 181 |
-| analysis:workflow | 15.9 | 246 | 199 |
-| analysis:topology | 16.5 | 246 | 199 |
+| collection | 0.1 | 168 | — |
+| extraction | 2.7 | 245 | — |
+| analysis:role | 17.0 | 247 | 180 |
+| analysis:workflow | 15.3 | 247 | 199 |
+| analysis:topology | 15.2 | 248 | 199 |

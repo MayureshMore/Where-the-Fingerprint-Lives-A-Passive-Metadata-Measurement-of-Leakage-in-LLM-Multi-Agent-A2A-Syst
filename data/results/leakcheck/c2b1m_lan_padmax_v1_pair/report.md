@@ -1,6 +1,6 @@
 # Leak check: C2B1M lan_padmax, view v1, pair
 
-500 traces from 500 captures in `data/subsets/c2b1m_lan_padmax_pair` (0 skipped, 500 analysed as stripped copies). a2a-leakcheck 0.3.1, 2026-11-25T23:29:56-0800.
+500 traces from 500 captures in `data/subsets/c2b1m_lan_padmax_pair` (0 skipped, 500 analysed as stripped copies). a2a-leakcheck 0.3.2, 2026-11-28T13:08:37-0800.
 
 **Audit completed**: 1 attributes, 1 LEAK, 0 NO LEAK, 0 INCONCLUSIVE.
 
@@ -8,7 +8,7 @@
 
 Vantage `v1`: only the flows of the endpoints this observer sees (the sidecars' `vantages`). 0 of 500 traces show no flow there (0 expected: not escalated, per the sidecar, and this view sees only cloud agents; 0 unexpectedly empty); they stay in the analysis with all-zero features, since seeing nothing is what this observer sees for them.
 
-Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + 0.05; NO LEAK if the upper bound is at most chance + 0.05; INCONCLUSIVE otherwise, or when the minimum-sample check fails, or when a LEAK fails the label-permutation test (p > 0.05, 99 permutations scored with RF-LIGHT). 5-fold grouped CV, GBT, 1000 cluster-bootstrap resamples, seed 42.
+Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + 0.05 and the label-permutation test, when run, finds a signal (p <= 0.05); NO LEAK if the upper bound is at most chance + 0.05 and the test finds none; otherwise INCONCLUSIVE, vetoed by the interval (it straddles chance + 0.05), by the permutation test (it contradicts what the interval alone says), or by both, or set by the minimum-sample check (99 permutations scored with RF-LIGHT). 5-fold grouped CV, GBT, 1000 cluster-bootstrap resamples, seed 42.
 
 Visible agents per topology: traces in which each agent listed in `agent_endpoints` carries traffic. An agent never seen gives no role samples.
 
@@ -16,7 +16,7 @@ Visible agents per topology: traces in which each agent listed in `agent_endpoin
 |---|---|---|---|---|
 | edge_cloud | 500 | 500 | 0 | 500 |
 
-| Attribute | Verdict | Severity | macro-F1 [95% CI] | Chance + margin | Permutation p | False positives on permuted labels | Leak carried by |
+| Attribute | Verdict | Severity | macro-F1 [95% CI] | Chance + margin | Permutation p | CI-only LEAKs of the shuffled rf-light | Leak carried by |
 |---|---|---|---|---|---|---|---|
 | task_type | **LEAK** | medium | 0.694 [0.652, 0.733] | 0.550 | 0.010 | 0.00 | sizes (alone matches all) |
 
@@ -38,7 +38,7 @@ A feature set matches all features when the upper bound of all − this is at mo
 
 Effect size 0.39 (share of the way from chance to perfect); severity medium.
 
-Permutation test (rf-light, 99 permutations, labels permuted by prompt group (500 groups): macro-F1 0.716 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.504, max 0.570; verdicts on permuted labels: 0 LEAK, 57 NO LEAK, 42 INCONCLUSIVE.
+Permutation test (rf-light, 99 permutations, labels permuted by prompt group (500 groups): macro-F1 0.716 on the real labels): p = 0.010; permuted-label macro-F1 mean 0.504, max 0.570; CI-only verdicts of the shuffled rf-light (its interval alone, without a permutation test of its own): 0 LEAK, 57 NO LEAK, 42 INCONCLUSIVE.
 
 - **pad-messages**: Message sizes carry the leak, beyond any single request. Pad streamed response events to fixed cells (defense=pad) as well as request bodies to buckets.
 
@@ -46,10 +46,10 @@ Permutation test (rf-light, 99 permutations, labels permuted by prompt group (50
 
 ## Runtime
 
-49.2 s in all (collection 0.9 s, extraction 15.8 s, analysis 32.5 s); peak memory 266 MB in the main process, up to 275 MB in each of 14 worker processes.
+46.8 s in all (collection 1.0 s, extraction 15.3 s, analysis 30.4 s); peak memory 268 MB in the main process, up to 279 MB in each of 14 worker processes.
 
 | Stage | Time (s) | Peak so far, main (MB) | Peak so far, one worker (MB) |
 |---|---|---|---|
-| collection | 0.9 | 170 | — |
-| extraction | 15.8 | 245 | — |
-| analysis:task_type | 32.2 | 266 | 275 |
+| collection | 1.0 | 170 | — |
+| extraction | 15.3 | 245 | — |
+| analysis:task_type | 30.1 | 268 | 279 |

@@ -1,13 +1,17 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T07:48:12-0800",
-  "git_commit": "4d0cdf467e34d6f0bdbc39c6da5e168d8ed63b1f",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:13:48-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
   "input": {
     "folder": "examples/permuted",
     "label": "example: permuted",
-    "vantage": null
+    "vantage": null,
+    "vantage_roles": null,
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -154,6 +158,12 @@
       },
       "verdict": "NO LEAK",
       "reason": "CI upper bound 0.253 <= chance + margin 0.300",
+      "decision": {
+        "interval": "NO LEAK",
+        "permutation": "no signal",
+        "vetoed_by": null,
+        "summary": "NO LEAK: the interval is at most chance + margin (upper bound 0.253 <= 0.300), and the permutation test finds no signal (p = 0.920 > 0.05)"
+      },
       "prioritization": {
         "effect_size": -0.09398263027295288,
         "severity": "none"
@@ -288,6 +298,12 @@
       },
       "verdict": "NO LEAK",
       "reason": "CI upper bound 0.489 <= chance + margin 0.550",
+      "decision": {
+        "interval": "NO LEAK",
+        "permutation": "no signal",
+        "vetoed_by": null,
+        "summary": "NO LEAK: the interval is at most chance + margin (upper bound 0.489 <= 0.550), and the permutation test finds no signal (p = 0.650 > 0.05)"
+      },
       "prioritization": {
         "effect_size": -0.28949065119277884,
         "severity": "none"
@@ -422,6 +438,12 @@
       },
       "verdict": "INCONCLUSIVE",
       "reason": "CI [0.289, 0.594] straddles chance + margin 0.550",
+      "decision": {
+        "interval": "INCONCLUSIVE",
+        "permutation": "no signal",
+        "vetoed_by": "interval",
+        "summary": "INCONCLUSIVE, vetoed by the interval: [0.289, 0.594] straddles chance + margin 0.550, and the permutation test finds no signal (p = 0.930 > 0.05)"
+      },
       "prioritization": {
         "effect_size": -0.1253196930946292,
         "severity": "none"
@@ -538,44 +560,44 @@
     "for_review": [
       {
         "attribute": "topology",
-        "reason": "INCONCLUSIVE"
+        "reason": "INCONCLUSIVE, vetoed by the interval"
       }
     ]
   },
   "runtime": {
-    "total_s": 71.97022470808588,
+    "total_s": 51.492783500114456,
     "stages_s": {
-      "collection": 0.06342120910994709,
-      "extraction": 2.7537734999787062,
-      "analysis": 69.10096137505025
+      "collection": 0.06353645888157189,
+      "extraction": 2.674389249878004,
+      "analysis": 48.70428841584362
     },
     "analysis_by_attribute_s": {
-      "role": 20.60701079107821,
-      "workflow": 29.566888500005007,
-      "topology": 18.15783870802261
+      "role": 17.163563165813684,
+      "workflow": 15.491134957876056,
+      "topology": 15.300873750122264
     },
     "peak_rss_by_stage_mb": {
       "collection": {
-        "main_mb": 168.28125
+        "main_mb": 168.375
       },
       "extraction": {
-        "main_mb": 243.390625
+        "main_mb": 242.703125
       },
       "analysis:role": {
-        "main_mb": 245.703125,
-        "worker_mb": 186.796875
+        "main_mb": 245.375,
+        "worker_mb": 187.03125
       },
       "analysis:workflow": {
-        "main_mb": 246.171875,
-        "worker_mb": 194.546875
+        "main_mb": 246.390625,
+        "worker_mb": 194.5
       },
       "analysis:topology": {
-        "main_mb": 246.296875,
-        "worker_mb": 196.953125
+        "main_mb": 246.46875,
+        "worker_mb": 198.34375
       }
     },
-    "peak_rss_mb": 246.296875,
-    "peak_rss_children_mb": 196.953125,
+    "peak_rss_mb": 246.46875,
+    "peak_rss_children_mb": 198.34375,
     "workers": 14,
     "python": "3.12.1",
     "platform": "macOS-27.0.1-arm64-arm-64bit"

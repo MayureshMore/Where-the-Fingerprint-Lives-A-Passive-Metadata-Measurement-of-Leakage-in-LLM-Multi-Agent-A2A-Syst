@@ -30,7 +30,9 @@ Running the harness also writes `last_run/` here (gitignored).
 - **NO LEAK**: with these features and this much data the observer stays within 0.05 of chance.
   This bounds this audit's observer; it is not a proof that no other attack works.
 - **INCONCLUSIVE**: the data cannot decide (too few tasks, an interval that straddles the
-  threshold, or a permutation test that disagrees). Collect more traffic; until then, review it.
+  threshold, or a permutation test that disagrees). The report says which side vetoed it: the
+  interval, the permutation test, or both, and its hint differs accordingly. Collect more traffic;
+  until then, review it.
 
 A verdict covers what the captures contain: this deployment, this observer view, this period.
 
@@ -51,8 +53,10 @@ exits 0 whatever the verdicts. A pipeline gates a release with:
 | 1 | error (e.g. a capture with payload bytes, a missing sidecar folder) |
 | 2 | any LEAK, with `--fail-on-leak` |
 | 3 | an attribute is LEAK now that was not LEAK in the baseline report |
-| 4 | the baseline is not comparable (another verdict rule, observer view, feature schema or class set): no verdict was compared, and the report names each differing field |
-| 5 | `--strict`: an attribute is INCONCLUSIVE; `--require A,B`: A or B is missing or INCONCLUSIVE |
+| 4 | the baseline is not comparable (another verdict rule, observer view or view definition, feature schema or feature set, or class set): no verdict was compared, and the report names each differing field |
+| 5 | `--strict`: an attribute is INCONCLUSIVE, or traces are unexpectedly empty at the view; `--require A,B`: A or B is missing or INCONCLUSIVE |
 
 When several apply: 4, then 3, 2, 5. Against a baseline, a LEAK that is now INCONCLUSIVE or missing
 is listed for review (`needs_review`), not as resolved; only LEAK → NO LEAK counts as resolved.
+Traces that show nothing at the view although their sidecar does not say the task stayed local are
+listed for review too (check the capture); traces expected to be silent are not.

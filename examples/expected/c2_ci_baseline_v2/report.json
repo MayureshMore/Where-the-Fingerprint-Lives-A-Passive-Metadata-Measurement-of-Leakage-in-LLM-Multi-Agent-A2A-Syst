@@ -1,13 +1,22 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T07:49:04-0800",
-  "git_commit": "4d0cdf467e34d6f0bdbc39c6da5e168d8ed63b1f",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:12:03-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
   "input": {
     "folder": "examples/c2_ci_baseline",
     "label": "example: c2_ci_baseline, view v2",
-    "vantage": "v2"
+    "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -39,6 +48,12 @@
   "collection": {
     "folder": "examples/c2_ci_baseline",
     "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
     "pcaps": 20,
     "traces": 20,
     "skipped": [],
@@ -110,6 +125,12 @@
       },
       "verdict": "INCONCLUSIVE",
       "reason": "too few samples: fault_diagnosis: 10 samples < 20; sensor_analysis: 10 samples < 20",
+      "decision": {
+        "interval": null,
+        "permutation": "not run",
+        "vetoed_by": "minimum-sample check",
+        "summary": "INCONCLUSIVE, set by the minimum-sample check: no model was fitted"
+      },
       "analysis": null,
       "prioritization": {
         "effect_size": null,
@@ -153,34 +174,34 @@
     "for_review": [
       {
         "attribute": "task_type",
-        "reason": "INCONCLUSIVE"
+        "reason": "INCONCLUSIVE, too few samples"
       }
     ]
   },
   "runtime": {
-    "total_s": 0.9656101670116186,
+    "total_s": 0.9788378749508411,
     "stages_s": {
-      "collection": 0.02567437500692904,
-      "extraction": 0.8832950829528272,
-      "analysis": 0.006029541837051511
+      "collection": 0.023266582982614636,
+      "extraction": 0.8997318749316037,
+      "analysis": 0.005561417201533914
     },
     "analysis_by_attribute_s": {
-      "task_type": 0.0002153341192752123
+      "task_type": 0.00019974983297288418
     },
     "peak_rss_by_stage_mb": {
       "collection": {
-        "main_mb": 169.21875
+        "main_mb": 168.078125
       },
       "extraction": {
-        "main_mb": 239.015625
+        "main_mb": 239.109375
       },
       "analysis:task_type": {
-        "main_mb": 239.234375,
+        "main_mb": 239.3125,
         "worker_mb": 0.0
       }
     },
-    "peak_rss_mb": 239.234375,
-    "peak_rss_children_mb": 5.90625,
+    "peak_rss_mb": 239.3125,
+    "peak_rss_children_mb": 5.984375,
     "workers": 14,
     "python": "3.12.1",
     "platform": "macOS-27.0.1-arm64-arm-64bit"

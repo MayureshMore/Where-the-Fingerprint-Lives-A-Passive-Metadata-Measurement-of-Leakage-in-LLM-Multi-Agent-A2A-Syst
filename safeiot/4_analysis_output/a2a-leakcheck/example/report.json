@@ -1,15 +1,24 @@
 {
   "tool": "a2a-leakcheck",
-  "version": "0.3.1",
-  "created": "2026-11-25T07:50:24-0800",
-  "git_commit": "4d0cdf467e34d6f0bdbc39c6da5e168d8ed63b1f",
+  "version": "0.3.2",
+  "created": "2026-11-28T13:18:42-0800",
+  "git_commit": "72716a3114fa794b389b83a64af57d13cb922863",
   "git_dirty": false,
-  "source": "vendored copy of https://github.com/MayureshMore/Where-the-Fingerprint-Lives-A-Passive-Metadata-Measurement-of-Leakage-in-LLM-Multi-Agent-A2A-Syst at 4d0cdf46",
+  "source": "vendored copy of https://github.com/MayureshMore/Where-the-Fingerprint-Lives-A-Passive-Metadata-Measurement-of-Leakage-in-LLM-Multi-Agent-A2A-Syst at 72716a31",
   "input": {
     "folder": "1_analysis_object/a2a-leakcheck/downloads/data/raw_c2_padmax",
     "features": "2_preprocess/a2a-leakcheck/features/lan_padmax_v2",
     "label": "C2 lan_padmax, view v2",
-    "vantage": "v2"
+    "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
+    "feature_set": {
+      "family": "all"
+    }
   },
   "parameters": {
     "attributes": [
@@ -44,6 +53,12 @@
   "collection": {
     "folder": "1_analysis_object/a2a-leakcheck/downloads/data/raw_c2_padmax",
     "vantage": "v2",
+    "vantage_roles": [
+      [
+        "diagnostics",
+        "knowledge"
+      ]
+    ],
     "pcaps": 1000,
     "traces": 1000,
     "skipped": [],
@@ -145,6 +160,12 @@
       },
       "verdict": "LEAK",
       "reason": "CI lower bound 0.870 > chance + margin 0.300",
+      "decision": {
+        "interval": "LEAK",
+        "permutation": "signal",
+        "vetoed_by": null,
+        "summary": "LEAK: the interval is above chance + margin (lower bound 0.870 > 0.300), and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.8521028096985525,
         "severity": "high"
@@ -284,6 +305,12 @@
       },
       "verdict": "LEAK",
       "reason": "CI lower bound 1.000 > chance + margin 0.550",
+      "decision": {
+        "interval": "LEAK",
+        "permutation": "signal",
+        "vetoed_by": null,
+        "summary": "LEAK: the interval is above chance + margin (lower bound 1.000 > 0.550), and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 1.0,
         "severity": "high"
@@ -423,6 +450,12 @@
       },
       "verdict": "LEAK",
       "reason": "CI lower bound 0.990 > chance + margin 0.550",
+      "decision": {
+        "interval": "LEAK",
+        "permutation": "signal",
+        "vetoed_by": null,
+        "summary": "LEAK: the interval is above chance + margin (lower bound 0.990 > 0.550), and the permutation test finds a signal (p = 0.010 <= 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.991008973044901,
         "severity": "high"
@@ -568,6 +601,12 @@
       },
       "verdict": "NO LEAK",
       "reason": "CI upper bound 0.286 <= chance + margin 0.300",
+      "decision": {
+        "interval": "NO LEAK",
+        "permutation": "no signal",
+        "vetoed_by": null,
+        "summary": "NO LEAK: the interval is at most chance + margin (upper bound 0.286 <= 0.300), and the permutation test finds no signal (p = 0.220 > 0.05)"
+      },
       "prioritization": {
         "effect_size": 0.011877628576279534,
         "severity": "none"
@@ -680,37 +719,37 @@
     "for_review": []
   },
   "runtime": {
-    "total_s": 187.2141254171729,
+    "total_s": 154.99321091687307,
     "stages_s": {
-      "features": 0.0039224999491125345,
-      "analysis": 187.19167620921507
+      "features": 0.003984624985605478,
+      "analysis": 154.96978991711512
     },
     "analysis_by_attribute_s": {
-      "task_type": 63.798685082932934,
-      "escalated": 45.715935125015676,
-      "cloud_role": 32.597645208006725,
-      "audit_null": 44.28813287499361
+      "task_type": 44.35728387511335,
+      "escalated": 33.869063291931525,
+      "cloud_role": 31.745486499974504,
+      "audit_null": 44.18443341716193
     },
     "peak_rss_by_stage_mb": {
       "analysis:task_type": {
-        "main_mb": 185.96875,
-        "worker_mb": 277.0625
+        "main_mb": 184.984375,
+        "worker_mb": 271.234375
       },
       "analysis:escalated": {
-        "main_mb": 190.828125,
-        "worker_mb": 277.0625
+        "main_mb": 190.28125,
+        "worker_mb": 271.234375
       },
       "analysis:cloud_role": {
-        "main_mb": 194.5625,
-        "worker_mb": 277.0625
+        "main_mb": 199.234375,
+        "worker_mb": 271.234375
       },
       "analysis:audit_null": {
-        "main_mb": 196.96875,
-        "worker_mb": 277.515625
+        "main_mb": 203.1875,
+        "worker_mb": 281.5625
       }
     },
-    "peak_rss_mb": 196.96875,
-    "peak_rss_children_mb": 277.515625,
+    "peak_rss_mb": 203.1875,
+    "peak_rss_children_mb": 281.5625,
     "workers": 14,
     "python": "3.12.1",
     "platform": "macOS-27.0.1-arm64-arm-64bit"

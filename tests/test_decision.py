@@ -191,12 +191,16 @@ def test_expected_silence_is_not_for_review():
 
 
 def test_a_0_3_2_report_compares_with_its_0_3_1_record():
-    old = _load("c2b1m_lan_shaped_v2_pair")
-    new = json.loads(json.dumps(old))
+    new = _load("c2b1m_lan_shaped_v2_pair")
     new["input"].update(vantage_roles=[["diagnostics", "knowledge"]], feature_set={"family": "all"})
     new["collection"]["vantage_roles"] = [["diagnostics", "knowledge"]]
     new["attributes"]["task_type"]["decision"] = {"interval": NO_LEAK, "permutation": "signal",
                                                   "vetoed_by": "permutation test", "summary": "..."}
-    assert compare(new, old)["same"]
+    old = json.loads(json.dumps(new))                                 # the same report as 0.3.1 wrote it
+    for k in ("vantage_roles", "feature_set"):
+        old["input"].pop(k)
+    old["collection"].pop("vantage_roles")
+    old["attributes"]["task_type"].pop("decision")
+    assert compare(new, old)["same"] and compare(old, new)["same"]
     new["attributes"]["task_type"]["analysis"]["macro_f1"] += 1e-9                   # a number still counts
     assert not compare(new, old)["same"]
