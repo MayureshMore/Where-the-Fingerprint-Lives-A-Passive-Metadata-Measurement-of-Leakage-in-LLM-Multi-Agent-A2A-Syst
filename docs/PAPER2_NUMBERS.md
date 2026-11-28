@@ -23,12 +23,15 @@ bootstrap resamples (`same_folds_old_vs_new.<arm>.<task>.new_minus_old`). Paper 
 paired difference under both measures (`rows`, "TLS − cleartext") and does not claim that TLS lowers workflow
 leakage.
 
-Draft 1.1 (Nov 24) quotes a2a-leakcheck 0.3.0's numbers: the permutation test by prompt group,
-"matches all features" as non-inferiority, and the accounting as 18 learned leaks and 12 structural
-checks (`paper2_round2.json`, section a12). [Draft 1.1, number by number](#draft-11-nov-24-number-by-number)
-maps each of its numbers to a file and field. The tables from "Data and setup" to "Review checks"
-are v1.0's map (the permutation test by sample), kept for `reproduce_paper2.sh`; [D3](#d3-reply-shaping-c2b1--c2b1x)
-and [B3](#b3-a-second-day-of-lan-c2b3) are round 2's collections.
+Draft 1.3 (Nov 27) quotes a2a-leakcheck 0.3.0's numbers (0.3.1 and 0.3.2 give the same): the
+permutation test by prompt group, "matches all features" as non-inferiority, and the accounting as 18
+learned leaks and 12 structural checks (`paper2_round2.json`, section a12).
+[Draft 1.3, number by number](#draft-13-nov-27-number-by-number) maps each of its numbers to a file and
+field. The tables from "Data and setup" to "Review checks" are v1.0's map (the permutation test by
+sample), kept for `reproduce_paper2.sh`; [D3](#d3-reply-shaping-c2b1--c2b1x) and
+[B3](#b3-a-second-day-of-lan-c2b3) are round 2's collections, and [C2B1M](#c2b1m-a-matched-held-out-test-of-reply-shaping-pre-registered)
+(D3's held-out session in the draft) and [C2B2](#c2b2-the-wan-portability-check-pre-registered) (D4)
+its two pre-registered sessions.
 
 ## Data and setup
 
@@ -195,7 +198,7 @@ C2's unpadded arm (8100) again, 1,000 traces on Nov 24, new prompts (seed offset
 
 One collection on Nov 25, pre-registered in docs/PREREG_C2B1M.md (def5d6a0). sensor_analysis and
 fault_diagnosis only: 625 shaped traces per class (`lan_shaped`) and 250 padded per class (`lan_padmax`),
-interleaved on the same new prompts (seed offset 34000). Not in draft 1.1.
+interleaved on the same new prompts (seed offset 34000). Draft 1.3 calls it D3's held-out session.
 
 | Number | File | Field |
 |---|---|---|
@@ -215,7 +218,7 @@ type in each arm, interleaved on the same new prompts (seed offset 32000):
   (requests through netem on the Pi, reply events delayed by the cloud agents), and 2 concurrent
   Ollama generations during its tasks only.
 
-Two deviations from the pre-registration are listed in `c2b2_results.md`. Not in draft 1.1.
+Two deviations from the pre-registration are listed in `c2b2_results.md`. Draft 1.3 calls it D4.
 
 | Number | File | Field |
 |---|---|---|
@@ -226,14 +229,14 @@ Two deviations from the pre-registration are listed in `c2b2_results.md`. Not in
 | The deviations: the pf rules (6d228a42, fc103506) and the guard's tolerance 0.30 (01230d36) | `c2b2_results.json` | `deviations[]` (`when`, `commits`, `what`, `why`, `scope`) |
 | The WAN as applied | `c2b2_wan.json` | `emulation.pipes`, `emulation.rules`, `arms`, `jitter`, `load` |
 
-## Draft 1.1 (Nov 24), number by number
+## Draft 1.3 (Nov 27), number by number
 
-Every number in `Paper2-SafeIoT-draft1.1`, in the order it appears, with the file and field it
+Every number in `Paper2-SafeIoT-draft1.3`, in the order it appears, with the file and field it
 comes from. "a7", "a12" and the other sections are `paper2_round2.json`'s `sections.<name>`;
 `<cell>` is `lan_v1` … `lan_padmax_v2`. A few numbers come from a document or the code, not a
 results file; they are marked *doc*.
 
-Draft 1.1 settles the eight places where draft 1.0 differed from the files (cloud role 0.98 and
+Draft 1.1 settled the eight places where draft 1.0 differed from the files (cloud role 0.98 and
 0.59 in Table 4; the Pi's p and the seed spread, both by group; the sample-size sentences; 1,795 B;
 "at equal sample size"; one event per token). Notes on the rest:
 - "A CI regression gate can thus run on 100 to 200 traces per class": a reading of two files, not a
@@ -245,6 +248,12 @@ Draft 1.1 settles the eight places where draft 1.0 differed from the files (clou
   (`predicted.500.note`).
 - "Earning NO LEAK on a two-class attribute takes hundreds of traces per class" (abstract) rests on
   the same three counts: 8 of 20 at 125, 15 of 20 at 375, 14 of 20 predicted at 500.
+- Draft 1.3 adds D3's held-out session (C2B1M) and D4 (C2B2), each pre-registered, the shaped-reply
+  counts over all three shaping sessions, and the review counts behind "100 to 200 traces per class"
+  (a10 `<n>.audits_with_inconclusive` of `<n>.audits`).
+- "the three, 47 ms to 1.2 s late": the files hold 46.6, 94.6 and 1,149.5 ms after each session's
+  median release (`checks.release.max_s` − `.median_s`), so the third is 1.1 s (1.15 s) on the same
+  measure as the first; 1.2 s is the same trace against the expected release, 14.762 s (1,155.7 ms).
 
 | Where | Number | Value in the file | File | Field |
 |---|---|---|---|---|
@@ -253,12 +262,14 @@ Draft 1.1 settles the eight places where draft 1.0 differed from the files (clou
 | Abstract | its test rejects at 5.0% | 24 of 480 | `paper2_round2.json` | a11 `methods.leakcheck.p_le_0_05`, `.permuted_draws` |
 | Abstract | 8 KB padding: task type 0.89 upstream | 0.889 | `paper2_round2.json` | a7 `["lan_padmax_v2 / task_type"].seed_42.macro_f1` |
 | Abstract | a reference shaping defence: sensor vs fault NO LEAK upstream for the primary detector, 625 per class; listed as resolved; a residual signal on the building network | NO LEAK, n 1,250; `resolved: ["task_type"]` | `b1_pair_pooled.json` | `runs.c2b1_c2b1x_lan_shaped_v2_pair.attributes.task_type.verdict`, `.n`; `.baseline.resolved`; V1: `runs.c2b1_c2b1x_lan_shaped_v1_pair.attributes.task_type` (INCONCLUSIVE, p 0.01) |
+| Abstract | a pre-registered, held-out session: the pair upstream from LEAK (0.67) to INCONCLUSIVE (0.52, p = 0.05) | LEAK 0.672; INCONCLUSIVE 0.520, p 0.05 | `c2b1m_audits.json` | `runs.c2b1m_lan_padmax_v2_pair.attributes.task_type`, `runs.c2b1m_lan_shaped_v2_pair.attributes.task_type` (`verdict`, `macro_f1`, `p`) |
+| Abstract | under WAN jitter and a loaded server (pre-registered), timing alone still LEAK for the pair | LEAK, both arms | `c2b2_results.json` | `primary.control.verdict`, `primary.treatment.verdict` |
 | Abstract | cuts an escalated task's bytes by 80%; adds 7 to 11 s | ratio 0.199; 7.42 to 10.84 s | `b1_shaping_overhead.json`, `c2b1x_shaping_overhead.json` | `overhead.<type>.trace_bytes_ratio`, `.total_s` |
 | Abstract | NO LEAK on a two-class attribute takes hundreds of traces per class | 8, 15 and 14 (predicted) of 20 at 125, 375, 500 | `b1_power.json` | `measured.125.verdicts`, `pooled_check.verdicts`, `predicted.500.ci_no_leak` |
 | Abstract | minutes on a laptop, under half an hour on the Pi | 230.4 s; 26:38 | `leakcheck/c2_lan_v1_v030_cost/report.json`; `leakcheck_pi/time_c2_lan_v1.txt` | `runtime.total_s`; "Elapsed (wall clock)" |
 | Introduction | the pipeline stage reproduces an audit in about 4 minutes | 4 min 16 s (quick) | *doc* `safeiot/pipeline_harness/a2a-leakcheck/README.md` | "Time from a fresh clone" |
 | Related work | Dangol; Pouryousef et al. | | `refs.bib` (the paper) | `dangol2026graph`, `pouryousef2026bench` |
-| Introduction, App. A | data DOI 10.5281/zenodo.24238558, all versions; D3 and B3 from version 1.1 | concept DOI; version 1.0 is 24238559 | DATA.md | "Paper 2 archive"; version 1.1: `scripts/package_paper2_data.py --release round2` |
+| Introduction, App. A | data DOI 10.5281/zenodo.24238558, all versions; D3 and B3 from version 1.1; D3's held-out session and D4 from 1.2, doi 10.5281/zenodo.24582646 | concept DOI; version 1.0 is 24238559, 1.1 is 24542790 | DATA.md | "Paper 2 archive"; version 1.1: `scripts/package_paper2_data.py --release round2`; version 1.2: `--release v1.2` |
 | Table 1 (classes) | task type high (0.85–0.97) | 0.852 to 0.967 | `leakcheck/c2_<arm>_<view>/report.json` (six) | `attributes.task_type.prioritization.effect_size`, `.severity` |
 | Table 1 (classes) | escalated high (1.00); cloud role high (0.99–1.00) | 0.997 to 1.000; 0.991 to 0.997 | same | `attributes.escalated.prioritization`, `attributes.cloud_role.prioritization` |
 | Table 1, §4 | severity high ≥ 0.6, medium ≥ 0.3 | 0.6, 0.3 | `a2a_leakcheck/rules.yaml` | `severity.high`, `severity.medium` |
@@ -281,9 +292,11 @@ Draft 1.1 settles the eight places where draft 1.0 differed from the files (clou
 | §5 D3 | new prompts, none shared with D2 or the first session | | *doc* `docs/PROMPT_REGISTRY.md` | the C2B1X row |
 | §5 D3 | cap 2,048 B (D2's largest 1,515); 14 s (D2's longest 9.9 s); 16 events 0.05 s apart | | `b1_shape_calibration.json` | `cut.cap`, `by_task_type.sensor_analysis.bytes_max`; `late.deadline_s`, `late.answer_s_max`; `shape`, `overhead.events` |
 | §5 D3 | Nagle on: the stream's end varied by up to 99 ms | 14.787 to 14.886 s | *doc* `docs/ROUND2_SESSIONS.md` | "B1 pilot", the first pilot (`data/pilot_c2b1`) |
-| §5 D3 | 1,875 shaped replies, 16,902 B, none cut | 375 + 1,500 | `b1_shaping_overhead.json`, `c2b1x_shaping_overhead.json` | `checks.identical.replies`, `.reply_bytes`; `checks.cut_overrun.cut` |
-| §5 D3 | all but two within 27 ms of the median release | C2B1: 374 of 375 within 18 ms; C2B1X: 1,499 of 1,500 within 27 ms | *doc* `docs/ROUND2_SESSIONS.md` | "B1 record", "C2B1X record" (the JSON files hold `median_s`, `min_s`, `max_s`, `spread_ms`) |
-| §5 D3 | the two 47 and 95 ms late | 46.6, 94.6 ms | `b1_shaping_overhead.json`, `c2b1x_shaping_overhead.json` | `checks.release.max_s` − `.median_s` |
+| §5 D3 | the held-out session: 250 padded and 625 shaped per class, sensor analysis and fault diagnosis only, prompts shared with no other session | 250, 625 | `c2b1m_audits.json`; *doc* `docs/PREREG_C2B1M.md`, `docs/PROMPT_REGISTRY.md` | `arms.<arm>.sources[].per_task_type`; the C2B1M row |
+| §5 D3 | 3,125 shaped replies, 16,902 B, none cut | 375 + 1,500 + 1,250 | `b1_shaping_overhead.json`, `c2b1x_shaping_overhead.json`, `c2b1m_shaping_overhead.json` | `checks.identical.replies`, `.reply_bytes`; `checks.cut_overrun.cut` |
+| §5 D3 | all but three within 27 ms of the median release | C2B1: 374 of 375 within 18 ms; C2B1X: 1,499 of 1,500 within 27 ms; C2B1M: 1,249 of 1,250 within 22 ms | *doc* `docs/ROUND2_SESSIONS.md` (C2B1, C2B1X); `c2b1m_shaping_overhead.json` | "B1 record", "C2B1X record" (those JSON files hold `median_s`, `min_s`, `max_s`, `spread_ms`); C2B1M: `runs[].release_s` against `checks.release.median_s` |
+| §5 D3 | the three 47 ms to 1.2 s late; the two over 50 ms fail the release check, one the held-out session's registered check | 46.6, 94.6, 1,149.5 ms (see the notes: 1.1 s, not 1.2); `ok` true, false, false | `b1_shaping_overhead.json`, `c2b1x_shaping_overhead.json`, `c2b1m_shaping_overhead.json` | `checks.release.max_s` − `.median_s`, `.tolerance_ms` (50), `.ok` |
+| §5 D4 | 250 per type in C2's WAN, alternating with 250 per type where N(4, 1.8) ms jitter replaces 4 of the 6 ms each way; two concurrent generations load the cloud server | 2 ms dummynet + jitter mean 4.01, sd 1.78 (clipped at 0); load 2 | `c2b2_wan.json`; `c2b2_results.json` | `arms.8500` (`delay_ms`, `jitter`, `load`), `jitter.clipped`, `load.concurrency`; `manipulation.jitter` |
 | §5 | 12 structural cells, 18 learned | | `paper2_round2.json` | a12 `rows` (`kind`) |
 | §5, Table 2 | 20 permuted audits per cell and attribute | 20 | `paper2_tool_eval_c2.json` | `parameters.label_perms` |
 | Table 2 (accounting) | every row and method | | `paper2_round2.json` | a12 `learned_by_task.<task>.<method>`, `structural.<method>`, `negatives.permuted.<method>`, `negatives.audit_null.<method>` |
@@ -291,6 +304,7 @@ Draft 1.1 settles the eight places where draft 1.0 differed from the files (clou
 | Table 3 (D2) | sensor vs fault, timing: 0.78 / 0.75, 0.80 / 0.78 | 0.782, 0.748, 0.798, 0.784 | `paper2_round2.json` | a3 `learned["<cell> / pair"].families.timing.macro_f1` |
 | Table 4 (D3) | padded only and padded + shaped, per attribute and view | | `b1_audits.json` | `runs.c2b1_<arm>_<view>[_pair\|_escalated_only].attributes.<attr>.verdict`, `.macro_f1` |
 | Table 4 (D3) | pooled sensor vs fault, I 0.54 and N 0.51 | 0.544, 0.514 | `b1_pair_pooled.json` | `runs.c2b1_c2b1x_lan_shaped_<view>_pair.attributes.task_type` |
+| Table 4 (D3) | held-out sensor vs fault: padded L 0.69 and L 0.67; shaped I 0.57 and I 0.52 | 0.694, 0.672; 0.571, 0.520 | `c2b1m_audits.json` | `runs.c2b1m_<arm>_<view>_pair.attributes.task_type` (`verdict`, `macro_f1`) |
 | Table 4 (D3) | D2 cut to 125 per type loses at most 0.05 | 0.001 to 0.046 | `b1_size_check.json` | `full.<task>_<view>.macro_f1` − `summary.<task>_<view>.macro_f1_median` |
 | §6 | 18 learned, 12 structural, none of the 486 non-leaks | | `paper2_round2.json` | a12 `learned`, `structural`, `negatives` |
 | §6 | rejects in 24 of the 480 permuted runs (5.0%) | 24 | `paper2_round2.json` | a11 `methods.leakcheck.p_le_0_05` |
@@ -313,9 +327,10 @@ Draft 1.1 settles the eight places where draft 1.0 differed from the files (clou
 | §6 D3 | pooled over both shaped sessions, 625 per class, the second without a padded control | 125 + 500 per class | `b1_pair_pooled.json` | `arms.lan_shaped.sources` |
 | §6 D3 | pooled upstream 0.514 [0.485, 0.540], p 0.26; V1 0.544 [0.517, 0.571], p 0.01 | | `b1_pair_pooled.json` | `runs.c2b1_c2b1x_lan_shaped_<view>_pair.attributes.task_type.macro_f1`, `.ci`, `.p` |
 | §6 D3 | timing alone upstream 0.539 [0.510, 0.569], across the 0.55 bound | 0.5389 [0.5104, 0.5685] | `leakcheck/c2b1_c2b1x_lan_shaped_v2_pair/report.json` | `attributes.task_type.attribution.families.timing.macro_f1`, `.ci_lo`, `.ci_hi` |
-| §6 D3 | V1 carried by sizes or counts alone | sizes 0.533, counts 0.531 match; timing 0.509 does not | `leakcheck/c2b1_c2b1x_lan_shaped_v1_pair/report.json` | `attributes.task_type.attribution.families.<family>.matches_all` |
+| §6 D3 | held out: control 0.672 [0.630, 0.712]; shaped INCONCLUSIVE 0.520 [0.494, 0.547], p = 0.050 with the registered 99 permutations; the interval meets the bound, p does not clear 0.05; timing alone 0.512 | upper bound 0.547 <= 0.550, p 0.05; the decision `vetoed_by` "permutation test" (0.3.2 report) | `c2b1m_audits.json`; `leakcheck/c2b1m_lan_shaped_v2_pair/report.json` | `runs.c2b1m_<arm>_v2_pair.attributes.task_type` (`macro_f1`, `ci`, `p`); `attributes.task_type.decision`, `.validation.permutation.permutations_run`, `.attribution.families.timing.macro_f1` |
+| §6 D3 | V1 INCONCLUSIVE in both, 0.544 pooled and 0.571 held out, p = 0.01, carried by sizes | pooled: sizes 0.533 and counts 0.531 match, timing 0.509 does not; held out: sizes 0.570 matches, timing 0.487 and counts 0.526 do not | `b1_pair_pooled.json`, `c2b1m_audits.json`; `leakcheck/c2b1_c2b1x_lan_shaped_v1_pair/report.json`, `leakcheck/c2b1m_lan_shaped_v1_pair/report.json` | `runs.<audit>.attributes.task_type` (`macro_f1`, `p`); `attributes.task_type.attribution.families.<family>.matches_all` |
 | §6 D3 | escalation 1.00; task type 0.51 upstream | 1.000; 0.512 | `b1_audits.json` | `runs.c2b1_lan_shaped_<view>.attributes.escalated`, `.task_type` |
-| §6 D3 | every shaped audit exits 0; the pooled upstream audit lists the pair as resolved | | `b1_audits.json`, `b1_pair_pooled.json` | `runs.*.exit_code`; `runs.*.baseline.resolved`, `.needs_review` |
+| §6 D3 | every shaped audit exits 0; the pooled upstream audit lists the pair as resolved, the held-out one as needing review | | `b1_audits.json`, `b1_pair_pooled.json`, `c2b1m_audits.json` | `runs.*.exit_code`; `runs.*.baseline.resolved`, `.needs_review` |
 | §6 D3 | 163.2 → 32.4 KB; 7.4 to 10.8 s longer | | `b1_shaping_overhead.json`, `c2b1x_shaping_overhead.json` | the medians of `control_runs[].trace_bytes` and `runs[].trace_bytes` per escalated type; `overhead.<type>.total_s` |
 | §6 D3 | 16 events replace one streamed event per token (up to 256) | 16; 256 | `b1_shape_calibration.json`, `c2_setup.json`; *doc* `agents/base.py` | `overhead.events`; `models.cloud.num_predict`; `_SSE_COALESCE = 1` (one SSE event per token) |
 | §6 | 6 to 20 templates per type; every held-out verdict LEAK | 6 (fault_diagnosis) to 20 (procedure_lookup); 12 of 12 | `paper2_round2.json` | a9 `levels`; a9 `cells.<cell / task>.template.verdict` |
@@ -323,13 +338,18 @@ Draft 1.1 settles the eight places where draft 1.0 differed from the files (clou
 | §6 | the Pi's null model moves one p from 0.08 to 0.20; seeds 0.08 to 0.91 | by group (0.3.0) | `paper2_pvalue_compare.json`, `paper2_pvalue_mac.json` | `stages` (the group rows, "…/rf-light: p"); `seed_spread_group` |
 | §6 B3 | 1,000 tasks; D2's verdicts in all 12 cells, within 0.025 | 12 of 12; at most 0.024 | `b3_audits.json` against `paper2_round2.json` | `runs.c2b3_lan_<view>[_<part>].attributes.<attr>`; a7 `["lan_<view> / <task>"].seed_42` |
 | §6 B3 | across sessions every verdict holds, the learned tasks lose 0.08 to 0.27; sensor vs fault 0.66 to 0.73 | 0.078 to 0.273; 0.661, 0.668, 0.726, 0.732 | `b3_cross_session_*.json` | `attributes.<task>.transfer.macro_f1`, `.verdict`, against the test session's figure (`b3_audits.json` for C2 → B3, a7 for B3 → C2) |
+| §6 D4 | every manipulation check passed; timing alone upstream, with jitter and load 0.682 [0.638, 0.718], without 0.656 [0.612, 0.699], p = 0.01, each arm on its own traces; the intervals overlap | VALID; LEAK, LEAK | `c2b2_results.json`; `c2b2_manipulation.json` | `manipulation.verdict`; `primary.treatment`, `primary.control` (`macro_f1`, `ci`, `p`); `checks.<check>` |
 | §6 | in version 0.1's evaluation every subsample of 20 or more per class of the task type, escalation and cloud role read LEAK | 1.00 (360 of 360 at 20) | `paper2_tool_eval_c2.json` | `summary.sample_size.<n>.recall` (the permutation test by sample) |
 | §6 | audits with an INCONCLUSIVE 0.97 at 50 per type to 0.48 at 200; per attribute 0.61 to 0.17 | 0.967, 0.483; 0.608, 0.167 | `paper2_round2.json` | a10 `<n>.audit_rate`, `<n>.inconclusive_rate` |
 | §6 | no signal: 8 of 20 NO LEAK at 125 per class, 15 of 20 at 375; 14 of 20 predicted at 500 (margin 0.05) | | `b1_power.json` | `measured.125.verdicts`; `pooled_check.verdicts`; `predicted.500.ci_no_leak` |
 | §6 | a CI gate on 100 to 200 per class; certifying NO LEAK needs several hundred | see the notes above | `paper2_tool_eval_c2.json`, `paper2_round2.json`, `b1_power.json` | `summary.sample_size`; a10; `measured`, `pooled_check`, `predicted` |
-| §6 Cost | 230 s on a laptop, 14 workers, 323 MB each | 230.4 s, 14, 322.75 MB | `leakcheck/c2_lan_v1_v030_cost/report.json` | `runtime.total_s`, `.workers`, `.peak_rss_children_mb` |
-| §6 Cost | 26 min 38 s on the Pi, version 0.1, 4 workers, 212 MB | 26:38.45; 217,088 kB | `leakcheck_pi/time_c2_lan_v1.txt`, `leakcheck_pi/c2_lan_v1/report.json` | "Elapsed (wall clock)", "Maximum resident set size"; `version`, `runtime.workers` |
+| §6 | 55 of 60 null audits at 100 and 29 of 60 at 200 include an INCONCLUSIVE | 55 of 60 (0.917), 29 of 60 (0.483) | `paper2_round2.json` | a10 `<n>.audits_with_inconclusive`, `<n>.audits`, `<n>.audit_rate` |
+| §6 Cost | 230 s on a laptop (0.3.0, 14 workers) | 230.4 s; version 0.3.0; 14 workers, 322.75 MB each | `leakcheck/c2_lan_v1_v030_cost/report.json` | `runtime.total_s`, `version`, `runtime.workers`, `.peak_rss_children_mb` |
+| §6 Cost | 26 min 38 s on the Pi (0.1, 4 workers) | 26:38.45; version 0.1.0; 4 workers; 217,088 kB | `leakcheck_pi/time_c2_lan_v1.txt`, `leakcheck_pi/c2_lan_v1/report.json` | "Elapsed (wall clock)", "Maximum resident set size"; `version`, `runtime.workers` |
+| §7 | jitter and server load tested together, once (D4) | | *doc* `docs/PREREG_C2B2.md` | the arms |
 | §7 | the padded arm 0.08 to 0.14 below D2's at equal sample size | −0.076 to −0.138 | `b1_size_check.json` | `summary.<task>_<view>.b1_minus_median` |
+| App. A | code a2a-leakcheck 0.3.1; 0.3.0 gives the same numbers | 0.3.2 since Nov 28: the same numbers, with the decision recorded and the C2B1M reports regenerated (`compare_reports.py`: every number the same) | `a2a_leakcheck/__init__.py`; `leakcheck/c2b1m_*/report.json` | `__version__`; `version` |
+| App. A | pre-registrations; D4's two deviations, the dummynet rules (before the pilot) and the guard's tolerance (0.20 to 0.30), change no analysis or check | 2 | *doc* `docs/PREREG_C2B1M.md`, `docs/PREREG_C2B2.md`; `c2b2_results.json` | `deviations[]` (`when`, `what`, `scope`) |
 | App. B | all 0.889 [0.870, 0.907]; sizes 0.875 [0.855, 0.892]; timing 0.892 [0.874, 0.910]; first request 0.375 [0.365, 0.385]; carried by timing | | `leakcheck/c2_lan_padmax_v2/report.md` (0.1.0); the same carried by under 0.3.0's rule | the task_type table; a3 `learned["lan_padmax_v2 / task_type"].carried_0_3` |
 
 ## Appendix

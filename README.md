@@ -106,6 +106,8 @@ features" as non-inferiority; every number in the paper and its file:
 | Baselines in the same verdict rule | k-FP finds the same 18 and 12; the first-request size alone misses 8 of the 18 learned leaks | `paper2_round2.json`: `sections.a12.learned_by_task` |
 | C2 with every cloud request padded to 8 KB | the task type still leaks, through timing: 0.90 [0.88, 0.92] at v1, 0.89 [0.87, 0.91] at v2 (the first request alone 0.38); sensor vs fault, served by the same cloud agent, 0.77 and 0.79; `escalated` stays 1.00 upstream | `paper2_round2.json`: `sections.a7`, `sections.a3.learned`; `leakcheck/c2_lan_padmax_v2/report.json` |
 | D3 (C2B1 + C2B1X): 8 KB requests plus a reference reply-shaping defence (one reply size, one release time), 625 traces per class pooled over both shaped sessions | sensor vs fault reads NO LEAK upstream for the primary detector, 0.514 [0.485, 0.540], p 0.26, and the CI gate (`--baseline` against the padded arm) lists it as resolved; timing alone scores 0.539 [0.510, 0.569], across the 0.55 bound, so this is a large reduction, not proof the leak is closed; on the building network INCONCLUSIVE, 0.544 [0.517, 0.571], p 0.01, since v1 also sees the unpadded ticket post; `escalated` stays LEAK, 1.00. An escalated task's trace shrinks from 163.2 to 32.4 KB and takes 7.4 to 10.8 s longer | `b1_pair_pooled.json` (timing: `leakcheck/c2b1_c2b1x_lan_shaped_v2_pair/report.json`), `b1_audits.json`, `b1_shaping_overhead.json`, `c2b1x_shaping_overhead.json` |
+| D3's held-out session (C2B1M, pre-registered): 250 padded and 625 shaped traces per class, sensor analysis and fault diagnosis on the same new prompts | upstream, the padded control reads LEAK 0.672 [0.630, 0.712], p 0.01, and the shaped pair INCONCLUSIVE 0.520 [0.494, 0.547], p 0.050: the interval alone is within the 0.55 bound, but the permutation test vetoes the NO LEAK; timing alone 0.512; against the padded arm the CI gate lists the pair for review, exit 0 (fails with `--require task_type`, exit 5); on the building network INCONCLUSIVE, 0.571 [0.542, 0.598], p 0.01 | `c2b1m_audits.json`, `leakcheck/c2b1m_lan_shaped_v2_pair/report.json`, `c2b1m_shaping_overhead.json` |
+| D4 (C2B2, pre-registered): the WAN portability check, every request padded to 8 KB, 250 per task type in each arm; the treatment replaces 4 of the 6 ms each way with N(4, 1.8) ms of jitter and loads the cloud's model server with 2 concurrent generations | sensor vs fault upstream on timing alone, the primary: LEAK in both arms, 0.682 [0.638, 0.718] with jitter and load and 0.656 [0.612, 0.699] without, p 0.01 each; every manipulation check passed; the timing leak survives the tested conditions | `c2b2_results.json`, `c2b2_audits.json`, `c2b2_manipulation.json` |
 | B3 (C2B3): C2's unpadded arm again on another day, 1,000 traces, new prompts | the same verdicts as C2 in 12 of 12 cells, macro-F1 within 0.024; trained on one session and tested on the other, every verdict holds but the learned tasks lose 0.08 to 0.27 (sensor vs fault 0.66 to 0.73) | `b3_audits.json`, `b3_cross_session_*.json` |
 | D1: the TLS control (paired cleartext and TLS arms, 864 traces) | LEAK for role, workflow and topology in both arms (0.58 to 1.00); TLS changes no verdict | `leakcheck/tls_control_*_own/report.json` |
 | Traces an auditor needs | LEAK from 20 per class (v1.0 evaluation: recall 1.00 on C2's task type, escalated and cloud role); NO LEAK is harder: with no signal, a two-class attribute stays INCONCLUSIVE in 12 of 20 draws at 125 per class and 5 of 20 at 375 | `paper2_tool_eval_c2.json`: `summary.sample_size`; `b1_power.json`: `measured`, `pooled_check` |
@@ -139,7 +141,7 @@ archive stops it, with the list, before anything runs.
 Paper 3 asks where the fingerprint comes from (the model or the agents' call logic), how far it
 carries across deployments, networks and frameworks, and which defenses stop it. Its results will
 come from new same-session TLS collections that have not been made yet; no result in this
-repository is a paper 3 result.
+repository is a paper 3 result. Questions paper 2 leaves for it: [docs/PAPER3_NOTES.md](docs/PAPER3_NOTES.md).
 
 ---
 
@@ -443,9 +445,10 @@ Until the papers appear, cite the data records:
                agents (collection C2), with a paired cleartext/TLS control: header-only
                captures and features},
   year      = {2026},
-  version   = {1.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24238559}
+  doi       = {10.5281/zenodo.24238558},
+  note      = {All versions (concept DOI). Version 1.2, doi:10.5281/zenodo.24582646, holds
+               C2, D1, C2B1, C2B1X, C2B3, C2B1M and C2B2}
 }
 ```
 
