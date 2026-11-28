@@ -8,9 +8,10 @@ leakcheck command line.
 
 Exit codes (report.py): 0 done (the audit completed and the release policy, if any, holds); 1 error;
 2 a LEAK (with --fail-on-leak); 3 a new LEAK against --baseline (run) or against the baseline
-report (diff); 4 the baseline is not comparable (a different verdict rule, view, feature schema or
-attribute definition), so the verdicts were not compared; 5 the --strict or --require policy failed
-(an INCONCLUSIVE, or a required attribute missing or INCONCLUSIVE). When several apply: 4, 3, 2, 5.
+report (diff); 4 the baseline is not comparable (a different verdict rule, view or view definition,
+feature schema or feature set, or attribute definition), so the verdicts were not compared; 5 the
+--strict or --require policy failed (an INCONCLUSIVE or traces unexpectedly empty at the view, or a
+required attribute missing or INCONCLUSIVE). When several apply: 4, 3, 2, 5.
 Runs in CI as: run ... --baseline last/report.json [--strict | --require ATTR,...].
 By default INCONCLUSIVE never fails a run: it is listed for review, and a LEAK that is now
 INCONCLUSIVE or missing is listed under needs_review; only a LEAK that is now NO LEAK is resolved.
@@ -197,10 +198,13 @@ def run(a: argparse.Namespace) -> int:
         col, ext, traces, meta, attributes = _from_features(a, a.attributes and _attributes(a), stages)
         source = {"folder": meta["input"]["folder"], "features": str(Path(a.captures))}
         vantage, xparams = meta["input"]["vantage"], meta["parameters"]
+        # all features, or one family alone (scripts/b1_audits.py --feature-sets writes feature_set)
+        fset = {k: v for k, v in (meta.get("feature_set") or {"family": "all"}).items() if k != "source"}
     else:
         attributes = _attributes(a)
         col, ext, traces = _collect_extract(a, attributes, stages, peaks)
         source, vantage, xparams = {"folder": str(Path(a.captures))}, a.vantage, _extraction_parameters(a)
+        fset = {"family": "all"}
 
     ctx = context(traces, vantage)                   # for the rules only; not written to the report
     groups = np.array([tr.group for tr in traces])
@@ -247,7 +251,10 @@ def run(a: argparse.Namespace) -> int:
     report = {
         "tool": "a2a-leakcheck", "version": __version__,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), **_git(),
-        "input": {**source, "label": a.label, "vantage": vantage},
+        "input": {**source, "label": a.label, "vantage": vantage,
+                  # the view's definition: the agents the sidecars' vantages list for it (null without a view,
+                  # or for features extracted before 0.3.2, which did not record it); --baseline compares it
+                  "vantage_roles": col["summary"].get("vantage_roles"), "feature_set": fset},
         "parameters": {"attributes": attributes, "role_within": within, "margin": cfg.margin,
                        "folds": cfg.n_splits, "n_boot": cfg.n_boot, "permutations": cfg.permutations,
                        "alpha": cfg.alpha,
@@ -332,7 +339,8 @@ def _extraction_args(r: argparse.ArgumentParser) -> None:
 
 def _policy_args(r: argparse.ArgumentParser) -> None:
     r.add_argument("--strict", action="store_true",
-                   help="release policy: exit 5 if any attribute is INCONCLUSIVE")
+                   help="release policy: exit 5 if any attribute is INCONCLUSIVE, or if traces are unexpectedly "
+                        "empty at the view (nothing in view although the sidecar does not say the task stayed local)")
     r.add_argument("--require", default="", metavar="ATTR[,ATTR]",
                    help="release policy: exit 5 if a listed attribute is missing or INCONCLUSIVE")
 
@@ -379,8 +387,9 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--label", default="", help="name for this run in the report")
     r.add_argument("--baseline", type=Path, default=None,
                    help="previous report.json: exit 3 if an attribute is newly LEAK, 4 if the baseline is not "
-                        "comparable (another verdict rule, view, feature schema or attribute definition); a LEAK "
-                        "that is now INCONCLUSIVE or missing is listed for review (exit 0)")
+                        "comparable (another verdict rule, view or view definition, feature schema or feature set, "
+                        "or attribute definition); a LEAK that is now INCONCLUSIVE or missing is listed for review "
+                        "(exit 0)")
     r.add_argument("--fail-on-leak", action="store_true", dest="fail_on_leak", help="exit 2 on any LEAK")
     _policy_args(r)
     e = sub.add_parser("extract", help="collect and extract only: the header-only check and the features, for a "

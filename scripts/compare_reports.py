@@ -2,10 +2,13 @@
 """
 Compare two a2a-leakcheck reports field by field: are the results the same?
 
-Compared exactly (or within --tol for numbers): every attribute's verdict, reason, classes, sample
-counts, macro-F1 and interval, permutation test, severity, attribution, and the mitigation hints
+Compared exactly (or within --tol for numbers): every attribute's verdict, reason, decision, classes,
+sample counts, macro-F1 and interval, permutation test, severity, attribution, and the mitigation hints
 (unless --ignore-hints); the collection and extraction summaries apart from folder paths; the
-analysis parameters apart from --jobs and the rules path. Not compared, but listed side by side:
+analysis parameters apart from --jobs and the rules path; the view's definition and the feature set.
+Fields a later version added (0.3.1's empty-trace counts, 0.3.2's decision, view definition and feature
+set) are compared when both reports have them, so a report can be checked against an earlier
+version's. Not compared, but listed side by side:
 runtime per stage, peak memory, workers, platform, commit and date.
 
 Uses:
@@ -32,6 +35,11 @@ NOT_COMPARED = {"parameters": {"jobs", "rules"}, "collection": {"folder"}, "inpu
 # counts added in 0.3.1: compared when both reports have them
 ADDED_0_3_1 = {"collection": {"other_host_packets"},
                "extraction": {"empty_expected_silent", "empty_unexpected", "empty_unexpected_runs"}}
+# added in 0.3.2, compared when both reports have them: the view's definition and the feature set, and per
+# attribute its decision (what the interval alone says, which side vetoed)
+ADDED_0_3_2 = {"collection": {"vantage_roles"}, "input": {"vantage_roles", "feature_set"}}
+ADDED_0_3_2_ATTRIBUTE = {"decision"}
+ADDED = {s: ADDED_0_3_1.get(s, set()) | ADDED_0_3_2.get(s, set()) for s in set(ADDED_0_3_1) | set(ADDED_0_3_2)}
 
 
 def walk(a, b, path: str, tol: float, skip: set[str], out: list) -> None:
@@ -94,6 +102,17 @@ def _as_legacy(r: dict) -> dict:
     return r
 
 
+def _drop_one_sided(x: dict, y: dict) -> tuple[dict, dict]:
+    """Per attribute, the keys added in 0.3.2 dropped from both sides when only one report has them."""
+    x, y = dict(x), dict(y)
+    for name in set(x) & set(y):
+        drop = {k for k in ADDED_0_3_2_ATTRIBUTE if (k in x[name]) != (k in y[name])}
+        if drop:
+            x[name] = {k: v for k, v in x[name].items() if k not in drop}
+            y[name] = {k: v for k, v in y[name].items() if k not in drop}
+    return x, y
+
+
 def compare(a: dict, b: dict, tol: float = 0.0, ignore_hints: bool = False) -> dict:
     if _is_legacy(a) != _is_legacy(b):                 # one report predates 0.3.0
         a, b = (x if _is_legacy(x) else _as_legacy(x) for x in (a, b))
@@ -104,10 +123,12 @@ def compare(a: dict, b: dict, tol: float = 0.0, ignore_hints: bool = False) -> d
         if section in NOT_COMPARED:
             x = {k: v for k, v in x.items() if k not in NOT_COMPARED[section]}
             y = {k: v for k, v in y.items() if k not in NOT_COMPARED[section]}
-        one_sided = {k for k in ADDED_0_3_1.get(section, ()) if (k in x) != (k in y)}
+        one_sided = {k for k in ADDED.get(section, ()) if (k in x) != (k in y)}
         if one_sided:
             x = {k: v for k, v in x.items() if k not in one_sided}
             y = {k: v for k, v in y.items() if k not in one_sided}
+        if section == "attributes":
+            x, y = _drop_one_sided(x, y)
         walk(x, y, section, tol, skip, diffs)
     hints = {}
     for attr in sorted(set(a.get("attributes", {})) | set(b.get("attributes", {}))):

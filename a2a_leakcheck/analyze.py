@@ -14,9 +14,11 @@ validation      minimum-sample check (every class needs min_per_class samples in
                 the real labels and every permutation with that model, so the p-value
                 (1 + #null ≥ observed) / (R + 1) is exact for it; a weaker null model can only
                 make the test more conservative. A LEAK whose p-value exceeds alpha becomes
-                INCONCLUSIVE, and so does a NO LEAK the test contradicts (p <= alpha). Each
-                permuted run also gets a verdict, and the share of them that read LEAK is the
-                tool's false-positive rate on that data.
+                INCONCLUSIVE, and so does a NO LEAK the test contradicts (p <= alpha); the
+                attribute's decision records which side vetoed (decision()). Each permuted run
+                also gets a CI-only verdict (the null model's interval alone, with no permutation
+                test of its own); false_positive_rate is the share of them that read LEAK: the
+                CI-only LEAKs of the shuffled null model, not the tool's own false-positive rate.
 permutation     perm_unit "group" (default): the permutation respects the prompt groups. Where
                 every group has one label (a trace attribute), the groups' labels are permuted
                 across the groups: every group keeps one label, and the number of groups per class
@@ -131,6 +133,68 @@ def verdict(ci_lo: float, ci_hi: float, chance: float, margin: float) -> str:
     return INCONCLUSIVE
 
 
+# decision["vetoed_by"]: what kept an attribute from LEAK or NO LEAK (None when it has one of them)
+VETO_INTERVAL, VETO_PERMUTATION, VETO_BOTH, SAMPLE_CHECK = "interval", "permutation test", "both", "minimum-sample check"
+
+
+def decision(interval: str, final: str, perm: dict | None, s: dict, bound: float, alpha: float) -> dict:
+    """How the verdict was reached, from its two sides: what the interval alone says (interval), what the
+    permutation test says (permutation: signal when p <= alpha, no signal, or not run), and, for an
+    INCONCLUSIVE, which side kept it from LEAK or NO LEAK (vetoed_by):
+
+        permutation test   the interval alone says LEAK or NO LEAK, and the permutation test contradicts it
+        interval           the interval straddles chance + margin; the permutation test finds no signal
+                           (or did not run), so the interval's width alone stands in the way
+        both               the interval straddles chance + margin and the permutation test finds a signal:
+                           NO LEAK is ruled out on both counts, and LEAK needs the interval to clear
+
+    The verdict itself is decided as before (analyze); this only records why."""
+    p = None if perm is None else perm["p_value"]
+    side = "not run" if p is None else "signal" if p <= alpha else "no signal"
+    test = ("no permutation test was run" if p is None else
+            f"the permutation test finds {'a signal' if p <= alpha else 'no signal'} "
+            f"(p = {p:.3f} {'<=' if p <= alpha else '>'} {alpha})")
+    lo, hi = f"{s['ci_lo']:.3f}", f"{s['ci_hi']:.3f}"
+    if final != INCONCLUSIVE:
+        by, text = None, (f"{final}: the interval is {'above' if final == LEAK else 'at most'} chance + margin "
+                          f"({'lower bound ' + lo + ' >' if final == LEAK else 'upper bound ' + hi + ' <='} "
+                          f"{bound:.3f}), and {test}")
+    elif interval != INCONCLUSIVE:
+        by = VETO_PERMUTATION
+        text = (f"INCONCLUSIVE, vetoed by the permutation test: the interval alone says {interval} "
+                f"({'lower bound ' + lo + ' >' if interval == LEAK else 'upper bound ' + hi + ' <='} {bound:.3f}), "
+                f"but {test}")
+    else:
+        by = VETO_BOTH if side == "signal" else VETO_INTERVAL
+        text = (f"INCONCLUSIVE, vetoed by {'both sides' if by == VETO_BOTH else 'the interval'}: "
+                f"[{lo}, {hi}] straddles chance + margin {bound:.3f}, and {test}")
+    return {"interval": interval, "permutation": side, "vetoed_by": by, "summary": text}
+
+
+def decision_of(result: dict) -> dict:
+    """An attribute's decision: as recorded (0.3.2 on), or for a result from before 0.3.2, which did not
+    record it, what the interval alone says and which side vetoed an INCONCLUSIVE, from its numbers."""
+    if result.get("decision"):
+        return result["decision"]
+    val, an = result.get("validation") or {}, result.get("analysis")
+    if not (val.get("min_samples") or {}).get("ok", True) or "verdict" not in result:
+        return {"interval": None, "vetoed_by": SAMPLE_CHECK if result.get("verdict") == INCONCLUSIVE else None}
+    if not an or "chance" not in result:
+        return {"interval": None, "vetoed_by": None}
+    interval = verdict(an["ci_lo"], an["ci_hi"], result["chance"], result["margin"])
+    perm = val.get("permutation") or {}
+    signal = perm.get("p_value") is not None and perm["p_value"] <= perm.get("alpha", 0.05)
+    if result["verdict"] != INCONCLUSIVE:
+        return {"interval": interval, "vetoed_by": None}
+    if interval != INCONCLUSIVE:
+        return {"interval": interval, "vetoed_by": VETO_PERMUTATION}
+    return {"interval": interval, "vetoed_by": VETO_BOTH if signal else VETO_INTERVAL}
+
+
+VETO_TEXT = {VETO_INTERVAL: "vetoed by the interval", VETO_PERMUTATION: "vetoed by the permutation test",
+             VETO_BOTH: "vetoed by both the interval and the permutation test", SAMPLE_CHECK: "too few samples"}
+
+
 def severity(effect: float, thresholds: dict) -> str:
     if effect >= thresholds.get("high", 0.6):
         return "high"
@@ -235,6 +299,8 @@ def analyze(X: np.ndarray, y: np.ndarray, g: np.ndarray, families: dict[str, np.
     out["validation"] = {"min_samples": check}
     if not check["ok"]:
         out.update({"verdict": INCONCLUSIVE, "reason": "too few samples: " + "; ".join(check["problems"]),
+                    "decision": {"interval": None, "permutation": "not run", "vetoed_by": SAMPLE_CHECK,
+                                 "summary": "INCONCLUSIVE, set by the minimum-sample check: no model was fitted"},
                     "analysis": None, "prioritization": {"effect_size": None, "severity": "none"},
                     "attribution": None})
         return out
@@ -290,6 +356,7 @@ def analyze(X: np.ndarray, y: np.ndarray, g: np.ndarray, families: dict[str, np.
               NO_LEAK: f"CI upper bound {s['ci_hi']:.3f} <= chance + margin {chance + cfg.margin:.3f}",
               INCONCLUSIVE: f"CI [{s['ci_lo']:.3f}, {s['ci_hi']:.3f}] straddles chance + margin "
                             f"{chance + cfg.margin:.3f}"}[v]
+    interval = v
     if v == LEAK and cfg.permutations and perm["p_value"] > cfg.alpha:
         v, reason = INCONCLUSIVE, (f"{reason}, but the permutation test is not significant "
                                    f"(p = {perm['p_value']:.3f} > {cfg.alpha})")
@@ -299,6 +366,7 @@ def analyze(X: np.ndarray, y: np.ndarray, g: np.ndarray, families: dict[str, np.
         v, reason = INCONCLUSIVE, (f"{reason}, but the permutation test finds a signal "
                                    f"(p = {perm['p_value']:.3f} <= {cfg.alpha}): the two models disagree")
     out["verdict"], out["reason"] = v, reason
+    out["decision"] = decision(interval, v, perm if cfg.permutations else None, s, chance + cfg.margin, cfg.alpha)
 
     effect = (s["macro_f1"] - chance) / (1 - chance)
     out["prioritization"] = {"effect_size": effect,

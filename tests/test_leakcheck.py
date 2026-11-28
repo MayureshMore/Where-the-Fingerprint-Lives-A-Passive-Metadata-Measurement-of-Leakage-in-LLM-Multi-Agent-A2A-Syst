@@ -423,8 +423,10 @@ def test_c2_rules_timing_after_padding_and_local_posts():
     assert _ids("task_type", _result(), {"vantage": "v1", "padded": False, "unpadded_in_view": False}) == ["pad-messages"]
 
 
-def _inconclusive(p, alpha=0.05):
+def _inconclusive(p, alpha=0.05, ci=(0.53, 0.57)):
+    """An INCONCLUSIVE pair (chance 0.5, margin 0.05); by default its interval straddles 0.55."""
     r = _result(verdict="INCONCLUSIVE")
+    r.update(chance=0.5, margin=0.05, analysis={"macro_f1": sum(ci) / 2, "ci_lo": ci[0], "ci_hi": ci[1]})
     r["validation"]["permutation"] = {"p_value": p, "alpha": alpha} if p is not None else {}
     return r
 

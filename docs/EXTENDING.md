@@ -109,10 +109,25 @@ C2's rules key on the attribute, the observer view and the deployment's padding:
     hint: The requests are padded, yet ... timing carries it: padding is not enough. Shape the response timing ...
 ```
 
+A hint about an INCONCLUSIVE should say which side vetoed it, since the advice differs: more traces
+narrow an interval that straddles, but do not by themselves settle a permutation test that contradicts
+the interval:
+
+```yaml
+  - id: permutation-veto-no-leak
+    when: {verdict: INCONCLUSIVE, vetoed_by: permutation test, interval_verdict: NO LEAK}
+    hint: The interval alone is at or below chance + margin, but the permutation test finds a signal ...
+  - id: inconclusive
+    when: {verdict: INCONCLUSIVE, too_few_samples: false, vetoed_by: [interval, both]}
+    hint: The interval straddles chance + margin: more traces will narrow it ...
+```
+
 Facts: `attribute`, `verdict`, `severity`, `top_family`, `top_family_matches_all`,
 `request_size_single_matches_all`, `family_matches_all.<sizes|timing|counts_direction>`,
-`too_few_samples`, `permutation_rejects` (the permutation test ran and p ≤ alpha), and three about
-the audit as a whole:
+`too_few_samples`, `permutation_rejects` (the permutation test ran and p ≤ alpha), `interval_verdict`
+(what the interval alone says), `vetoed_by` (for an INCONCLUSIVE, the side that kept it from LEAK or NO
+LEAK: `interval`, `permutation test`, `both` or `minimum-sample check`; from the attribute's `decision`),
+and three about the audit as a whole:
 - `vantage`: the view audited;
 - `padded`: every trace's sidecar has `pad_buckets`;
 - `unpadded_in_view`: padded, and the view also sees endpoints missing from `padded_endpoints`.

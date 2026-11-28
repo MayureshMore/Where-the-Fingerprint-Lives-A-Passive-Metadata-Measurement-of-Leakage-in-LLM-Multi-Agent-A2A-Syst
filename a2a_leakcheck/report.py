@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from a2a_leakcheck.analyze import LEAK, NO_LEAK
+from a2a_leakcheck.analyze import LEAK, NO_LEAK, SAMPLE_CHECK, VETO_TEXT, decision_of
 
 
 def write_json(report: dict, path: Path) -> None:
@@ -35,12 +35,26 @@ def _rows(report: dict) -> list[dict]:
                 carried += " [0.1.x rule]"
         rows.append({
             "attribute": name, "verdict": r["verdict"], "severity": r["prioritization"]["severity"],
+            "vetoed": _vetoed(r),
             "score": _ci(r.get("analysis")), "threshold": f"{r['threshold']:.3f}",
             "p": f"{perm['p_value']:.3f}" if "p_value" in perm else "—",
             "fpr": f"{perm['false_positive_rate']:.2f}" if "false_positive_rate" in perm else "—",
             "carried": carried, "hints": r.get("mitigations", []), "reason": r["reason"],
         })
     return rows
+
+
+def _vetoed(r: dict) -> str:
+    """"vetoed by ..." beside an INCONCLUSIVE's reason; empty for LEAK and NO LEAK, and for a failed
+    minimum-sample check, whose reason already says so."""
+    vb = decision_of(r).get("vetoed_by")
+    return VETO_TEXT[vb] if vb and vb != SAMPLE_CHECK else ""
+
+
+def _null(p: dict) -> str:
+    """The permutation test's model, as the run's parameters name it ("same": the main model)."""
+    n = p.get("null_model", p["model"])
+    return p["model"] if n == "same" else n
 
 
 ROLE_NOTE = ("A role verdict holds for the topologies in the captures; a role profile need not "
@@ -141,20 +155,22 @@ def write_markdown(report: dict, path: Path) -> None:
          f"a2a-leakcheck {report['version']}, {report['created']}.", "",
          *status_lines(report),
          *_vantage_md(report),
-         f"Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + {p['margin']}; NO LEAK "
-         f"if the upper bound is at most chance + {p['margin']}; INCONCLUSIVE otherwise, or when "
-         f"the minimum-sample check fails, or when a LEAK fails the label-permutation test "
-         f"(p > {p['alpha']}, {p['permutations']} permutations scored with "
-         f"{p.get('null_model', p['model']).upper()}). {p['folds']}-fold grouped CV, "
+         f"Verdict: LEAK if the 95% CI lower bound of macro-F1 is above chance + {p['margin']} and the "
+         f"label-permutation test, when run, finds a signal (p <= {p['alpha']}); NO LEAK if the upper bound is "
+         f"at most chance + {p['margin']} and the test finds none; otherwise INCONCLUSIVE, vetoed by the interval "
+         f"(it straddles chance + {p['margin']}), by the permutation test (it contradicts what the interval "
+         f"alone says), or by both, or set by the minimum-sample check ({p['permutations']} permutations "
+         f"scored with {_null(p).upper()}). {p['folds']}-fold grouped CV, "
          f"{p['model'].upper()}, {p['n_boot']} cluster-bootstrap resamples, seed {p['seed']}.", "",
          *_visible_md(c),
          "| Attribute | Verdict | Severity | macro-F1 [95% CI] | Chance + margin | Permutation p | "
-         "False positives on permuted labels | Leak carried by |", "|---|---|---|---|---|---|---|---|"]
+         f"CI-only LEAKs of the shuffled {_null(p)} | Leak carried by |", "|---|---|---|---|---|---|---|---|"]
     for r in _rows(report):
         L.append(f"| {r['attribute']} | **{r['verdict']}** | {r['severity']} | {r['score']} | {r['threshold']} | "
                  f"{r['p']} | {r['fpr']} | {r['carried']} |")
     for name, r in report["attributes"].items():
-        L += ["", f"## {name}", "", f"**{r['verdict']}**: {r['reason']}.", ""]
+        L += ["", f"## {name}", "", f"**{r['verdict']}**" + (f" ({_vetoed(r)})" if _vetoed(r) else "")
+              + f": {r['reason']}.", ""]
         L.append(f"{r['n']} samples in {r['n_groups']} groups; classes "
                  + ", ".join(f"{k} {v}" for k, v in r["validation"]["min_samples"]["per_class"].items()) + ".")
         attr = r.get("attribution")
@@ -196,8 +212,9 @@ def write_markdown(report: dict, path: Path) -> None:
                       + (f" (p = {perm['p_value_first']:.3f} after the first {perm['permutations']})"
                          if "p_value_first" in perm else "")
                       + f"; permuted-label macro-F1 mean "
-                      f"{perm['null_mean']:.3f}, max {perm['null_max']:.3f}; verdicts on permuted labels: "
-                      f"{nv['LEAK']} LEAK, {nv['NO LEAK']} NO LEAK, {nv['INCONCLUSIVE']} INCONCLUSIVE."]
+                      f"{perm['null_mean']:.3f}, max {perm['null_max']:.3f}; CI-only verdicts of the shuffled "
+                      f"{perm.get('null_model', p['model'])} (its interval alone, without a permutation test "
+                      f"of its own): {nv['LEAK']} LEAK, {nv['NO LEAK']} NO LEAK, {nv['INCONCLUSIVE']} INCONCLUSIVE."]
         for h in r.get("mitigations", []):
             L += ["", f"- **{h['id']}**: {h['hint']}"]
         for note in role_notes(report, name, r):
@@ -245,7 +262,8 @@ def write_html(report: dict, path: Path) -> None:
         rows.append(f"<tr><td>{e(r['attribute'])}</td><td class='{cls}'>{e(r['verdict'])}</td>"
                     f"<td>{e(r['severity'])}</td><td>{e(r['score'])}</td><td>{e(r['threshold'])}</td>"
                     f"<td>{e(r['p'])}</td><td>{e(r['fpr'])}</td><td>{e(r['carried'])}</td>"
-                    f"<td>{e(r['reason'])}{'<ul>' + hints + '</ul>' if hints else ''}{note}</td></tr>")
+                    f"<td>{e((r['vetoed'][:1].upper() + r['vetoed'][1:] + ': ') if r['vetoed'] else '')}{e(r['reason'])}"
+                    f"{'<ul>' + hints + '</ul>' if hints else ''}{note}</td></tr>")
     vis = c.get("visible_agents") or {}
     roles = sorted({r for t in vis.values() for r in t["roles"]})
     vis_html = "" if not vis else (
@@ -266,7 +284,7 @@ def write_html(report: dict, path: Path) -> None:
 <p class="meta">{c['traces']} traces from {c['pcaps']} captures · a2a-leakcheck {e(report['version'])} ·
 {e(report['created'])} · {rt['total_s']:.1f} s · peak memory {rt['peak_rss_mb']:.0f} MB</p>
 {status_html}<div class="wrap"><table><thead><tr><th>Attribute</th><th>Verdict</th><th>Severity</th><th>macro-F1 [95% CI]</th>
-<th>Chance + margin</th><th>Permutation p</th><th>False positives (permuted)</th><th>Carried by</th><th>Why, and what to do</th></tr></thead>
+<th>Chance + margin</th><th>Permutation p</th><th>CI-only LEAKs, shuffled {e(_null(report['parameters']))}</th><th>Carried by</th><th>Why, and what to do</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></div>
 {vis_html}
 <p class="meta">Full numbers: report.json and report.md next to this file.</p>
@@ -281,7 +299,9 @@ EXIT_OK, EXIT_ERROR, EXIT_LEAK, EXIT_NEW_LEAK, EXIT_INCOMPATIBLE, EXIT_POLICY = 
 PRECEDENCE = (EXIT_INCOMPATIBLE, EXIT_NEW_LEAK, EXIT_LEAK, EXIT_POLICY)
 
 # What two reports must share before their verdicts can be compared: the verdict rule, the observer
-# view, the features and, per attribute present in both, its definition (class set, topology).
+# view (its name and, when both reports record it, its definition), the features (the schema and the
+# feature set: all features, or one family alone) and, per attribute present in both, its definition
+# (class set, topology).
 VERDICT_RULE = ("margin", "alpha", "permutations", "null_model", "model", "folds", "n_boot", "min_per_class",
                 "perm_unit", "perm_max")
 # verdict-rule parameters added after 0.1.x, with the value a report that predates them used
@@ -300,10 +320,18 @@ def feature_schema(report: dict) -> dict:
     return s
 
 
+def feature_set(report: dict) -> str:
+    """The features a report's verdicts were computed on: "all", or the one family kept when every other
+    column was set to 0 (input.feature_set, from 0.3.2 on; scripts/b1_audits.py --feature-sets). A
+    report that does not record it used all features."""
+    return ((report.get("input") or {}).get("feature_set") or {}).get("family", "all")
+
+
 def compatibility(new: dict, old: dict) -> list[dict]:
     """Every field that differs between the two reports' verdict rule, view, features or attribute
     definitions; empty when the verdicts can be compared. The seed, the worker count and the rules
-    file are not compared: they do not change what a verdict means."""
+    file are not compared: they do not change what a verdict means. The view's definition (the agents
+    the sidecars' vantages list for it) is compared when both reports record it (0.3.2 on)."""
     out = []
     pn, po = new.get("parameters", {}), old.get("parameters", {})
     for k in VERDICT_RULE:
@@ -313,6 +341,11 @@ def compatibility(new: dict, old: dict) -> list[dict]:
     vn, vo = new.get("input", {}).get("vantage"), old.get("input", {}).get("vantage")
     if vn != vo:
         out.append({"field": "input.vantage", "new": vn, "baseline": vo})
+    dn, do = new.get("input", {}).get("vantage_roles"), old.get("input", {}).get("vantage_roles")
+    if dn is not None and do is not None and dn != do:
+        out.append({"field": "input.vantage_roles", "new": dn, "baseline": do})
+    if feature_set(new) != feature_set(old):
+        out.append({"field": "input.feature_set", "new": feature_set(new), "baseline": feature_set(old)})
     fn, fo = feature_schema(new), feature_schema(old)
     for k in fn:
         if fn[k] != fo[k]:
@@ -359,6 +392,23 @@ def diff(new: dict, old: dict, baseline: str) -> dict:
     return out
 
 
+def _veto(r: dict | None) -> str:
+    """", vetoed by ..." for an INCONCLUSIVE attribute: which side kept it from LEAK or NO LEAK."""
+    vb = decision_of(r).get("vetoed_by") if r else None
+    return f", {VETO_TEXT[vb]}" if vb else ""
+
+
+def empty_unexpected(report: dict) -> str:
+    """The review line for traces unexpectedly empty at the view, or "" when there are none."""
+    e, v = report.get("extraction", {}), report.get("input", {}).get("vantage")
+    n = e.get("empty_unexpected", 0)
+    if not n:
+        return ""
+    runs = e.get("empty_unexpected_runs", [])[:3]
+    return (f"{n} trace{'s' if n != 1 else ''} unexpectedly empty at view {v}: check the capture"
+            + (f" (first: {', '.join(runs)})" if runs else ""))
+
+
 def release_policy(report: dict, d: dict | None = None, fail_on_leak: bool = False, strict: bool = False,
                    require: list[str] | tuple = ()) -> dict:
     """Whether the release policy the run was given is satisfied, separately from whether the audit
@@ -366,11 +416,15 @@ def release_policy(report: dict, d: dict | None = None, fail_on_leak: bool = Fal
 
         --baseline       exit 4 if the baseline is not comparable; exit 3 on a new LEAK
         --fail-on-leak   exit 2 on any LEAK
-        --strict         exit 5 on any INCONCLUSIVE
+        --strict         exit 5 on any INCONCLUSIVE, and on traces unexpectedly empty at the view
         --require A,B    exit 5 if A or B is missing or INCONCLUSIVE (it must be LEAK or NO LEAK)
-    """
+
+    Traces unexpectedly empty at the view (extraction.empty_unexpected: nothing in view although the
+    sidecar does not say the task stayed local) are listed for review whatever the policy; traces that
+    are expected to be silent are not."""
     attrs, s = report["attributes"], report["summary"]
     failures = []
+    empty = empty_unexpected(report)
     if d is not None:
         if not d["compatible"]:
             failures.append({"check": "baseline", "exit": EXIT_INCOMPATIBLE, "reason": "the baseline is not comparable ("
@@ -382,6 +436,8 @@ def release_policy(report: dict, d: dict | None = None, fail_on_leak: bool = Fal
         failures.append({"check": "fail_on_leak", "exit": EXIT_LEAK, "reason": "LEAK: " + ", ".join(s["LEAK"])})
     if strict and s["INCONCLUSIVE"]:
         failures.append({"check": "strict", "exit": EXIT_POLICY, "reason": "INCONCLUSIVE: " + ", ".join(s["INCONCLUSIVE"])})
+    if strict and empty:
+        failures.append({"check": "strict", "exit": EXIT_POLICY, "reason": empty})
     missing = [x for x in require if x not in attrs]
     undecided = [x for x in require if x in attrs and attrs[x]["verdict"] not in (LEAK, NO_LEAK)]
     if missing:
@@ -391,10 +447,12 @@ def release_policy(report: dict, d: dict | None = None, fail_on_leak: bool = Fal
                          "reason": "required, INCONCLUSIVE: " + ", ".join(undecided)})
     codes = {f["exit"] for f in failures}
     lost = {x["attribute"]: x for x in (d or {}).get("needs_review", [])} if d is not None and d["compatible"] else {}
-    review = [{"attribute": x, "reason": "INCONCLUSIVE" + ("; LEAK in the baseline" if x in lost else "")}
+    review = [{"attribute": x, "reason": "INCONCLUSIVE" + _veto(attrs.get(x)) + ("; LEAK in the baseline" if x in lost else "")}
               for x in s["INCONCLUSIVE"]]
     review += [{"attribute": x, "reason": "missing; LEAK in the baseline"}
                for x, v in lost.items() if v["reason"] == "missing"]
+    if empty:
+        review.append({"attribute": None, "check": "capture", "reason": empty})
     return {
         "audit_completed": True,
         "verdicts": {v: len(s[v]) for v in (LEAK, NO_LEAK, "INCONCLUSIVE")},
@@ -426,5 +484,6 @@ def status_lines(report: dict) -> list[str]:
         L.append(f"**Release policy not satisfied**, exit {rp['exit_code']}: "
                  + "; ".join(f["reason"] for f in rp["failures"]) + ".")
     if st["for_review"]:
-        L.append("**For review**: " + ", ".join(f"{x['attribute']} ({x['reason']})" for x in st["for_review"]) + ".")
+        L.append("**For review**: " + "; ".join(f"{x['attribute']} ({x['reason']})" if x.get("attribute") else x["reason"]
+                                               for x in st["for_review"]) + ".")
     return [x for line in L for x in (line, "")]
