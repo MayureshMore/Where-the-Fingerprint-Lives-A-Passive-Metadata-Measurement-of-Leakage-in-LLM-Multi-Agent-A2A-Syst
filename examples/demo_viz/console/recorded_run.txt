@@ -1,0 +1,33 @@
+
+1. Audit both arms, as the upstream observer (V2) sees them
+$ python -m a2a_leakcheck run examples/c2_lan_padmax --vantage v2 --attributes task_type --html --label 'C2 example, padded to 8 KB, V2' --out $OUT/lan_padmax
+task_type: LEAK → $OUT/lan_padmax/report.md
+Audit completed: 1 attributes, 1 LEAK, 0 NO LEAK, 0 INCONCLUSIVE.
+Release policy: none configured, so the run exits 0 whatever the verdicts (gate a release with --baseline, --fail-on-leak, --strict or --require).
+$ python -m a2a_leakcheck run examples/c2_lan --vantage v2 --attributes task_type --html --label 'C2 example, no padding, V2' --out $OUT/lan --baseline examples/expected/c2_ci_baseline_v2/report.json
+task_type: LEAK → $OUT/lan/report.md
+Audit completed: 1 attributes, 1 LEAK, 0 NO LEAK, 0 INCONCLUSIVE.
+Release policy not satisfied, exit 3: new LEAK against the baseline: task_type.
+arm             attribute  verdict  macro-F1 [95% CI]  p     carried by            hint              
+--------------  ---------  -------  -----------------  ----  --------------------  ------------------
+no padding      task_type  LEAK     0.77 [0.64, 0.90]  0.01  sizes                 pad-messages      
+padded to 8 KB  task_type  LEAK     0.75 [0.60, 0.87]  0.02  counts and direction  fix-message-counts
+
+chance for two task types: 0.50; LEAK needs the interval above 0.55 and p ≤ 0.05
+
+[no padding] pad-messages: Message sizes carry the leak, beyond any single request. Pad streamed response events to fixed cells (defense=pad) as well as request bodies to buckets.
+
+[padded] fix-message-counts: Message counts and direction carry the leak. Keep the number of calls per agent constant and add dummy calls (defense=rate).
+
+2. The HTML report
+$OUT/lan_padmax/report.html
+$OUT/lan/report.html
+
+3. CI gate: the unpadded audit against the earlier report (examples/expected/c2_ci_baseline_v2/report.json)
+task_type: INCONCLUSIVE → LEAK
+new LEAK: task_type
+exit code of the audit with --baseline: 3
+→ a new LEAK: the release check fails
+
+Done in 64 s; reports in $OUT
+
