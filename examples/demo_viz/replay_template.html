@@ -85,7 +85,7 @@ footer{font-size:13px;color:var(--muted)}
 </head>
 <body>
 <header class="band strip"><div class="wrap">
-<h1>Padded requests still give the task away through timing. Shaped replies bring it close to chance.</h1>
+<h1>Padded requests still give the task away through timing. Shaped replies take it to inconclusive.</h1>
 <p>Replay of eight captured sessions from the edge-to-cloud testbed, one per task, with requests padded to 8 KB, first without and then with reply shaping. The observer decrypts nothing: it records each packet's size, time and direction, and a2a-leakcheck decides whether that is enough to tell the tasks apart.</p>
 </div></header>
 
@@ -140,7 +140,7 @@ footer{font-size:13px;color:var(--muted)}
 
 <section style="margin-top:34px">
   <h2>Verdicts on the hardest pair: sensor analysis vs fault diagnosis</h2>
-  <p class="sub">Both tasks go to the same cloud agent. With only requests padded, the replies' sizes and timing still separate them, and timing alone is enough. Macro-F1 upstream or on the building network, with its 95% interval where one was reported; chance is 0.50. The solid line is chance + 0.05: an interval entirely right of it is a leak.</p>
+  <p class="sub">The pre-registered held-out session comes first; the pooled result is supporting evidence. Both tasks go to the same cloud agent. With only requests padded, the replies' sizes and timing still separate them, and timing alone is enough. Macro-F1 upstream or on the building network, with its 95% interval where one was reported; chance is 0.50. The solid line is chance + 0.05: an interval entirely right of it is a leak.</p>
   <div class="scale" id="scale"></div>
   <div class="cost">
     <div><b>163.2 → 32.4 KB</b><span>traffic per escalated task, padded vs shaped (D3)</span></div>
@@ -351,12 +351,12 @@ requestAnimationFrame(loop);
 // verdict scale
 const LO = 0.40, HI = 0.80, P = v => ((v - LO)/(HI - LO)*100).toFixed(2) + '%';
 const V = [
-  {l:'B1, padded only', s:'upstream (V2)', a:0.628, v:'LEAK'},
-  {l:'B1, shaped', s:'upstream (V2)', a:0.532, v:'INCONCLUSIVE'},
-  {l:'Pooled shaped sessions (D3)', s:'upstream (V2), p = 0.26', a:0.514, ci:[0.485,0.540], v:'NO LEAK'},
-  {l:'Pooled shaped sessions (D3)', s:'building network (V1)', a:0.544, v:'INCONCLUSIVE'},
   {l:'Held-out replication, padded control', s:'pre-registered (C2B1M), V2', a:0.672, ci:[0.630,0.712], v:'LEAK'},
-  {l:'Held-out replication, shaped', s:'pre-registered (C2B1M), V2, p = 0.050', a:0.520, ci:[0.494,0.547], v:'INCONCLUSIVE'}
+  {l:'Held-out replication, shaped', s:'pre-registered (C2B1M), V2, p = 0.050', a:0.520, ci:[0.494,0.547], v:'INCONCLUSIVE'},
+  {l:'Earlier session, padded only', s:'B1, upstream (V2)', a:0.628, v:'LEAK'},
+  {l:'Earlier session, shaped', s:'B1, upstream (V2)', a:0.532, v:'INCONCLUSIVE'},
+  {l:'Pooled shaped sessions', s:'D3, upstream (V2), p = 0.26', a:0.514, ci:[0.485,0.540], v:'NO LEAK'},
+  {l:'Pooled shaped sessions', s:'D3, building network (V1)', a:0.544, v:'INCONCLUSIVE'}
 ];
 const vc = v => v === 'LEAK' ? 'var(--leak)' : v === 'NO LEAK' ? 'var(--ok)' : 'var(--inc)';
 $('scale').innerHTML = V.map(r => '<div class="row"><div class="lab">' + r.l + '<small>' + r.s + '</small></div><div class="track">' +
