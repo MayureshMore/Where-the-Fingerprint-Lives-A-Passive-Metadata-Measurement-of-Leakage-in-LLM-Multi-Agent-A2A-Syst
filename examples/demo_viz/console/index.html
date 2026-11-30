@@ -85,13 +85,19 @@ pre .m{color:var(--mute);font-style:italic}
 pre .lk{color:var(--leak);font-weight:600}
 pre .cur{display:inline-block;width:8px;height:15px;background:var(--mint);vertical-align:-3px;animation:b 1s steps(1) infinite}
 @keyframes b{50%{opacity:0}}
+body.clean pre{font-size:15px;line-height:1.5}
+body.clean pre .tb{font-size:13px}
+body.clean .facts .detail,body.clean #next,body.clean #speed,body.clean #keys,body.clean .fullnote{display:none}
+body:not(.clean) .cleannote{display:none}
+.scale .tick.up{transform:translateX(6px);color:var(--ink)}
+.scale .tick.ch{transform:translateX(calc(-100% - 6px))}
 footer{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
 @media(max-width:600px){.panel{inset:230px 12px 12px}.stage{height:640px!important}}
 @media(max-width:900px){html,body{height:auto}.app{height:auto}main{grid-template-columns:minmax(0,1fr)}.stage{height:520px}.term{height:420px}.rail{margin-left:0}.gate{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);justify-self:center}}
 @media(prefers-reduced-motion:reduce){.cur{animation:none}.vrow,.card,.exit,.scale .ci,.fam .bar i{transition:none}}
 </style>
 </head>
-<body>
+<body class="clean">
 <div class="app">
 <header>
   <h1>a2a-leakcheck <span>· live audit of 40 encrypted agent tasks</span></h1>
@@ -133,7 +139,7 @@ footer{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-bet
     <pre id="tx" aria-live="polite"></pre>
   </section>
 </main>
-<footer><span>Left: packets from the same 40 example captures the terminal audits (examples/c2_lan_padmax, header-only). Right: the recorded run of bash scripts/demo_paper2.sh (64 s), replayed, after two input checks (ls, strip_payload.py --check) shown with their real output; $OUT stands for the recording machine's report folder.</span><span id="keys">Enter or → next step · ← previous step · R replay this step · Space pause</span></footer>
+<footer><span class="cleannote">Right: the recorded run of scripts/demo_paper2.sh, replayed step by step. Left: the same 40 captures (header-only).</span><span class="fullnote">Left: packets from the same 40 example captures the terminal audits (examples/c2_lan_padmax, header-only). Right: the recorded run of bash scripts/demo_paper2.sh (64 s), replayed, after two input checks (ls, strip_payload.py --check) shown with their real output; $OUT stands for the recording machine's report folder.</span><span id="keys">Enter or → next step · ← previous step · R replay this step · Space pause · C clean/full view</span></footer>
 </div>
 <script>
 {
@@ -177,9 +183,13 @@ const readCols = () => { for (const k of ['--fault','--sensor','--mint','--mute'
 readCols();
 
 const renderTerm = () => {
-  let html = '', cursor = false;
-  for (const e of TL) {
+  let html = '', cursor = false, hid = 0;
+  const clean = document.body.classList.contains('clean'), s0 = STEPS[st.cur].t;
+  const keep = new Set();
+  for (let i = 0; i < TL.length - 1; i++) if (TL[i].k === 'c' && TL[i].t < s0 && TL[i+1].t >= s0) { keep.add(i); if (i > 0 && TL[i-1].k === 'h') keep.add(i - 1); }
+  for (const [i, e] of TL.entries()) {
     if (st.t < e.t) break;
+    if (e.t < s0 && clean && !keep.has(i)) { hid++; continue; }
     if (e.k === 'c') {
       const n = Math.min(e.s.length, Math.floor((st.t - e.t) * TYPE));
       html += '<span class="c">' + esc(e.s.slice(0, n)) + (n < e.s.length ? '<i class="cur"></i>' : '') + '</span>\n';
@@ -189,6 +199,7 @@ const renderTerm = () => {
     else if (e.k === 't') html += '<span class="tb">' + esc(e.s) + '</span>';
     else html += esc(e.s).replace(/&lt;L&gt;(.*?)&lt;\/L&gt;/g, '<span class="lk">$1</span>') + '\n';
   }
+  if (hid) html = '<span class="m">· ' + st.cur + ' earlier step' + (st.cur > 1 ? 's' : '') + ' above (C shows the full session)</span>\n' + html;
   if (!cursor && st.t < END) html += '<i class="cur"></i>';
   const tx = $('tx');
   if (tx.dataset.h !== html) { tx.innerHTML = html; tx.dataset.h = html; tx.scrollTop = tx.scrollHeight; }
@@ -258,7 +269,7 @@ const drawCapture = (g, W, H, t, tc) => {
   // counters
   let seen = 0, done = 0;
   tr.forEach((r, i) => { const t0 = i*STAG; for (const x of r.p) { if (t0 + x[0] > tc) break; if (x[1] !== 't') seen++; } if (tc > t0 + r.p[r.p.length-1][0]) done++; });
-  label(g, done + ' of 40 tasks · ' + seen.toLocaleString() + ' packets seen at V2', 18, H - 16, C['--ink'], '600 13px Inter');
+  label(g, done + ' of 40 tasks · ' + seen.toLocaleString() + (seen === 1 ? ' packet' : ' packets') + ' seen at V2', 18, H - 16, C['--ink'], '600 13px Inter');
 };
 
 const drawExtract = (g, W, H, t) => {
@@ -298,8 +309,8 @@ for (const [id, r] of Object.entries(VR)) {
   $(id).innerHTML = '<div class="vhead"><b>' + esc(r.name) + ' · task type, upstream (V2)</b><span class="badge" style="background:var(--leak)">LEAK</span></div>' +
     '<div class="scale"><div class="axis"></div><div class="mk" style="left:' + P(0.5) + '"></div><div class="mk th" style="left:' + P(0.55) + '"></div>' +
     '<div class="ci" data-l="' + P(r.lo) + '" data-w="calc(' + P(r.hi) + ' - ' + P(r.lo) + ')" style="left:' + P(r.lo) + '"></div><div class="pt" style="left:' + P(r.f1) + '"></div>' +
-    [0.5,0.55,0.7,0.85,1].map(v => '<span class="tick" style="left:' + P(v) + '">' + (v === 0.5 ? 'chance 0.50' : v === 0.55 ? '' : v.toFixed(2)) + '</span>').join('') + '</div>' +
-    '<div class="facts"><span>macro-F1 <b>' + r.f1.toFixed(2) + ' [' + r.lo.toFixed(2) + ', ' + r.hi.toFixed(2) + ']</b></span><span>99 shuffles: null mean <b>' + r.nm.toFixed(2) + '</b>, max <b>' + r.nx.toFixed(2) + '</b>, real labels <b>' + r.obs.toFixed(2) + '</b> → p = <b>' + r.p.toFixed(2) + '</b></span></div>' +
+    [0.5,0.55,0.7,0.85,1].map(v => '<span class="tick' + (v === 0.55 ? ' up' : v === 0.5 ? ' ch' : '') + '" style="left:' + P(v) + '">' + (v === 0.5 ? 'chance 0.50' : v === 0.55 ? 'LEAK bar 0.55' : v.toFixed(2)) + '</span>').join('') + '</div>' +
+    '<div class="facts"><span>macro-F1 <b>' + r.f1.toFixed(2) + ' [' + r.lo.toFixed(2) + ', ' + r.hi.toFixed(2) + ']</b></span><span class="detail">99 shuffles: null mean <b>' + r.nm.toFixed(2) + '</b>, max <b>' + r.nx.toFixed(2) + '</b>, real labels <b>' + r.obs.toFixed(2) + '</b></span><span>p = <b>' + r.p.toFixed(2) + '</b></span></div>' +
     '<div class="fam">' + r.fam.map((f, i) => '<span>' + esc(f[0]) + (i === r.top ? ' ★' : '') + '</span><div class="bar"><i class="' + (i === r.top ? 'top' : '') + '" data-w="' + P(f[1]) + '"></i></div><span>' + f[1].toFixed(2) + '</span>').join('') + '</div>' +
     '<div class="hint">hint → ' + esc(r.hint) + '</div>';
 }
@@ -374,6 +385,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp' || k === 'Backspace') { e.preventDefault(); prev(); }
   else if (k === ' ') { e.preventDefault(); $('play').click(); }
   else if (k === 'r' || k === 'R') playStep(st.cur);
+  else if (k === 'c' || k === 'C') { document.body.classList.toggle('clean'); $('tx').dataset.h = ''; frame(); }
   else if (k === 'Home') { st.cur = 0; st.t = 0; st.play = false; st.wait = false; setLabel(); frame(); }
 });
 setLabel();
