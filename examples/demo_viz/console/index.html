@@ -22,11 +22,14 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
 h1{font-size:clamp(20px,2vw,28px);line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
 h1 span{color:var(--mint)}
 .rail{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-.rail button,.ctl button,.ctl select{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--rule);background:transparent;color:var(--mute);cursor:pointer}
+.rail button,.ctl button,.ctl select{white-space:nowrap;font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--rule);background:transparent;color:var(--mute);cursor:pointer}
 .rail button[aria-current=true]{background:var(--mint);border-color:var(--mint);color:#0f2a30}
 .rail button.done{color:var(--ink);border-color:var(--mint)}
 .ctl{display:flex;gap:6px;align-items:center}
-.ctl button.primary{background:#fff;color:#0f2a30;border-color:#fff}
+.ctl button.primary{background:#fff;color:#0f2a30;border-color:#fff;min-width:118px}
+.ctl button.wait{border-color:var(--mint);color:var(--ink);animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{box-shadow:0 0 0 6px rgba(143,211,189,.25)}}
+.prog{font:600 13px Inter,sans-serif;color:var(--mute);white-space:nowrap}
 button:focus-visible,select:focus-visible{outline:3px solid var(--fault);outline-offset:2px}
 main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;min-height:0}
 .stage{position:relative;background:var(--deep);border:1px solid var(--rule);border-radius:10px;overflow:hidden;min-height:0}
@@ -95,12 +98,15 @@ footer{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-bet
   <nav class="rail" aria-label="Demo steps">
     <button id="st0" aria-current="true">1 Capture</button>
     <button id="st1" aria-current="false">2 Extract</button>
-    <button id="st2" aria-current="false">3 Audit</button>
-    <button id="st3" aria-current="false">4 Gate</button>
+    <button id="st2" aria-current="false">3 Audit: padded</button>
+    <button id="st3" aria-current="false">4 Audit: no padding</button>
+    <button id="st4" aria-current="false">5 Gate</button>
   </nav>
   <div class="ctl">
-    <button id="play" class="primary">Run demo</button>
-    <select id="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <button id="prev" aria-label="Previous step">◂ Back</button>
+    <button id="play" class="primary">Start</button>
+    <button id="next" aria-label="Next step">Next ▸</button>
+    <select id="speed" aria-label="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select>
   </div>
 </header>
 <main>
@@ -127,7 +133,7 @@ footer{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-bet
     <pre id="tx" aria-live="polite"></pre>
   </section>
 </main>
-<footer><span>Left: packets from the same 40 example captures the terminal audits (examples/c2_lan_padmax, header-only). Right: the recorded run of bash scripts/demo_paper2.sh (64 s), replayed, after two input checks (ls, strip_payload.py --check) shown with their real output; $OUT stands for the recording machine's report folder.</span><span>Space: play or pause · R: restart</span></footer>
+<footer><span>Left: packets from the same 40 example captures the terminal audits (examples/c2_lan_padmax, header-only). Right: the recorded run of bash scripts/demo_paper2.sh (64 s), replayed, after two input checks (ls, strip_payload.py --check) shown with their real output; $OUT stands for the recording machine's report folder.</span><span id="keys">Enter or → next step · ← previous step · R replay this step · Space pause</span></footer>
 </div>
 <script>
 {
@@ -140,27 +146,28 @@ const TL = [
   {t:2.6, k:'o', s:'fault_diagnosis_edge_cloud_05e031.json\nfault_diagnosis_edge_cloud_05e031.pcap\nfault_diagnosis_edge_cloud_26eb7f.json\nfault_diagnosis_edge_cloud_26eb7f.pcap'},
   {t:4.0, k:'c', s:'python scripts/strip_payload.py --check --placeholder-macs examples/c2_lan'},
   {t:7.6, k:'o', s:'checked 40 pcaps: 0 still carry payload bytes\n  0 still carry real MAC addresses'},
-  {t:13.2, k:'c', s:'bash scripts/demo_paper2.sh'},
-  {t:14.4, k:'h', s:'1. Audit both arms, as the upstream observer (V2) sees them'},
-  {t:14.9, k:'c', s:"python -m a2a_leakcheck run examples/c2_lan_padmax --vantage v2 --attributes task_type --html --label 'C2 example, padded to 8 KB, V2' --out $OUT/lan_padmax"},
-  {t:24.6, k:'o', s:'task_type: <L>LEAK</L> → $OUT/lan_padmax/report.md\nAudit completed: 1 attributes, 1 LEAK, 0 NO LEAK, 0 INCONCLUSIVE.\nRelease policy: none configured, so the run exits 0 whatever the verdicts (gate a release with --baseline, --fail-on-leak, --strict or --require).'},
-  {t:27.4, k:'c', s:"python -m a2a_leakcheck run examples/c2_lan --vantage v2 --attributes task_type --html --label 'C2 example, no padding, V2' --out $OUT/lan --baseline examples/expected/c2_ci_baseline_v2/report.json"},
-  {t:32.6, k:'o', s:'task_type: <L>LEAK</L> → $OUT/lan/report.md\nAudit completed: 1 attributes, 1 LEAK, 0 NO LEAK, 0 INCONCLUSIVE.\nRelease policy not satisfied, exit 3: new LEAK against the baseline: task_type.'},
-  {t:34.6, k:'t', s:'arm             attribute  verdict  macro-F1 [95% CI]  p     carried by            hint              \n--------------  ---------  -------  -----------------  ----  --------------------  ------------------\nno padding      task_type  LEAK     0.77 [0.64, 0.90]  0.01  sizes                 pad-messages      \npadded to 8 KB  task_type  LEAK     0.75 [0.60, 0.87]  0.02  counts and direction  fix-message-counts'},
-  {t:36.0, k:'o', s:'chance for two task types: 0.50; LEAK needs the interval above 0.55 and p ≤ 0.05\n\n[no padding] pad-messages: Message sizes carry the leak, beyond any single request. Pad streamed response events to fixed cells (defense=pad) as well as request bodies to buckets.\n\n[padded] fix-message-counts: Message counts and direction carry the leak. Keep the number of calls per agent constant and add dummy calls (defense=rate).'},
-  {t:43.0, k:'h', s:'2. The HTML report'},
-  {t:43.4, k:'o', s:'$OUT/lan_padmax/report.html\n$OUT/lan/report.html'},
-  {t:45.0, k:'h', s:'3. CI gate: the unpadded audit against the earlier report (examples/expected/c2_ci_baseline_v2/report.json)'},
-  {t:46.2, k:'o', s:'task_type: INCONCLUSIVE → <L>LEAK</L>\nnew LEAK: task_type\nexit code of the audit with --baseline: <L>3</L>\n→ a new LEAK: the release check fails'},
-  {t:52.0, k:'o', s:'\nDone in 64 s; reports in $OUT'}
+  {t:17.2, k:'c', s:'bash scripts/demo_paper2.sh'},
+  {t:18.0, k:'h', s:'1. Audit both arms, as the upstream observer (V2) sees them'},
+  {t:18.5, k:'c', s:"python -m a2a_leakcheck run examples/c2_lan_padmax --vantage v2 --attributes task_type --html --label 'C2 example, padded to 8 KB, V2' --out $OUT/lan_padmax"},
+  {t:27.5, k:'o', s:'task_type: <L>LEAK</L> → $OUT/lan_padmax/report.md\nAudit completed: 1 attributes, 1 LEAK, 0 NO LEAK, 0 INCONCLUSIVE.\nRelease policy: none configured, so the run exits 0 whatever the verdicts (gate a release with --baseline, --fail-on-leak, --strict or --require).'},
+  {t:33.4, k:'c', s:"python -m a2a_leakcheck run examples/c2_lan --vantage v2 --attributes task_type --html --label 'C2 example, no padding, V2' --out $OUT/lan --baseline examples/expected/c2_ci_baseline_v2/report.json"},
+  {t:38.2, k:'o', s:'task_type: <L>LEAK</L> → $OUT/lan/report.md\nAudit completed: 1 attributes, 1 LEAK, 0 NO LEAK, 0 INCONCLUSIVE.\nRelease policy not satisfied, exit 3: new LEAK against the baseline: task_type.'},
+  {t:39.6, k:'t', s:'arm             attribute  verdict  macro-F1 [95% CI]  p     carried by            hint              \n--------------  ---------  -------  -----------------  ----  --------------------  ------------------\nno padding      task_type  LEAK     0.77 [0.64, 0.90]  0.01  sizes                 pad-messages      \npadded to 8 KB  task_type  LEAK     0.75 [0.60, 0.87]  0.02  counts and direction  fix-message-counts'},
+  {t:41.0, k:'o', s:'chance for two task types: 0.50; LEAK needs the interval above 0.55 and p ≤ 0.05\n\n[no padding] pad-messages: Message sizes carry the leak, beyond any single request. Pad streamed response events to fixed cells (defense=pad) as well as request bodies to buckets.\n\n[padded] fix-message-counts: Message counts and direction carry the leak. Keep the number of calls per agent constant and add dummy calls (defense=rate).'},
+  {t:46.3, k:'h', s:'2. The HTML report'},
+  {t:46.7, k:'o', s:'$OUT/lan_padmax/report.html\n$OUT/lan/report.html'},
+  {t:48.0, k:'h', s:'3. CI gate: the unpadded audit against the earlier report (examples/expected/c2_ci_baseline_v2/report.json)'},
+  {t:49.2, k:'o', s:'task_type: INCONCLUSIVE → <L>LEAK</L>\nnew LEAK: task_type\nexit code of the audit with --baseline: <L>3</L>\n→ a new LEAK: the release check fails'},
+  {t:53.5, k:'o', s:'\nDone in 64 s; reports in $OUT'}
 ];
 const STEPS = [
   {t:0, title:'Capture', sub:'40 tasks, every cloud request padded to 8 KB. TLS 1.3 hides the content; the upstream observer (V2) still sees each packet\'s size, time and direction.'},
-  {t:14, title:'Extract', sub:'Each task becomes one trace at V2 (cloud flows only), then 195 features: sizes 139, timing 30, counts and direction 26. Above the line: requests; below: replies.'},
-  {t:24.4, title:'Audit', sub:'Gradient-boosted trees, 5-fold grouped cross-validation, a 1,000-resample interval and 99 label permutations by prompt group. Numbers from the run on the right.'},
-  {t:44.6, title:'Gate', sub:'The same audit in CI, against the earlier report: a new LEAK fails the build.'}
+  {t:17, title:'Extract', sub:'Each task becomes one trace at V2 (cloud flows only), then 195 features: sizes 139, timing 30, counts and direction 26. Above the line: requests; below: replies.'},
+  {t:27, title:'Audit: padded', sub:'Gradient-boosted trees, 5-fold grouped cross-validation, a 1,000-resample interval and 99 label permutations by prompt group. Numbers from the run on the right.'},
+  {t:33, title:'Audit: no padding', sub:'The same 40 tasks without padding: still LEAK, now carried by message sizes. Each verdict comes with a concrete fix.'},
+  {t:46, title:'Gate', sub:'The same audit in CI, against the earlier report: a new LEAK fails the build.'}
 ];
-const END = 55;
+const END = 56;
 const TYPE = 55;
 const st = {t:0, play:false, speed:1, done:false};
 const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
@@ -205,7 +212,8 @@ const padded = () => DATA.filter(r => r.arm === 'padded').sort((a, b) => a.task 
 const mixed = () => { const f = padded().filter(r => r.task === 'fault_diagnosis'), s = padded().filter(r => r.task !== 'fault_diagnosis'), o = []; for (let i = 0; i < Math.max(f.length, s.length); i++) { if (f[i]) o.push(f[i]); if (s[i]) o.push(s[i]); } return o; };
 const STAG = 0.16, TRAVEL = 0.4;
 
-const drawCapture = (g, W, H, t) => {
+const drawCapture = (g, W, H, t, tc) => {
+  if (tc === undefined) tc = t;
   const n = W < 560;
   const gw = {x:W*0.12, y:H*0.58}, j = {x:W*0.3, y:H*0.58}, tap = {x:W*0.46, y:H*0.45}, j2 = {x:W*0.62, y:H*0.42};
   const N = {d:{x:W*0.84, y:H*0.3}, k:{x:W*0.84, y:H*0.54}, t:{x:W*0.84, y:H*0.86}};
@@ -249,13 +257,13 @@ const drawCapture = (g, W, H, t) => {
   label(g, (n ? '' : 'sees ') + 'sizes · timing · direction', tap.x, H*0.64+54, C['--mute'], (n?11:13)+'px Inter', 'center');
   // counters
   let seen = 0, done = 0;
-  tr.forEach((r, i) => { const t0 = i*STAG; for (const x of r.p) { if (t0 + x[0] > t) break; if (x[1] !== 't') seen++; } if (t > t0 + r.p[r.p.length-1][0]) done++; });
+  tr.forEach((r, i) => { const t0 = i*STAG; for (const x of r.p) { if (t0 + x[0] > tc) break; if (x[1] !== 't') seen++; } if (tc > t0 + r.p[r.p.length-1][0]) done++; });
   label(g, done + ' of 40 tasks · ' + seen.toLocaleString() + ' packets seen at V2', 18, H - 16, C['--ink'], '600 13px Inter');
 };
 
 const drawExtract = (g, W, H, t) => {
   const tr = padded(), L = W < 560 ? 70 : 128, R = 18, top = 178, bot = 62, X = s => L + (s/10)*(W - L - R);
-  const rh = (H - top - bot)/41, show = Math.min(40, Math.floor((t - 14) / 0.13) + 1);
+  const rh = (H - top - bot)/41, show = Math.min(40, Math.floor((t - 17.3) / 0.13) + 1);
   g.font = '12px Inter'; g.textAlign = 'center'; g.textBaseline = 'top';
   for (let s = 0; s <= 10; s += 2) { g.fillStyle = C['--rule']; g.fillRect(X(s), top - 6, 1, H - top - bot + 6); g.fillStyle = C['--mute']; g.fillText(s + ' s', X(s), H - bot + 6); }
   tr.forEach((r, i) => {
@@ -271,9 +279,9 @@ const drawExtract = (g, W, H, t) => {
   });
   label(g, W < 560 ? 'fault' : 'fault diagnosis', 8, top + 10*rh, C['--fault'], '600 13px Inter');
   label(g, W < 560 ? 'sensor' : 'sensor analysis', 8, top + 31*rh, C['--sensor'], '600 13px Inter');
-  if (t > 19) {
+  if (t > 23) {
     const fams = [['sizes', 139], ['timing', 30], ['counts and direction', 26]];
-    const k = Math.min(1, (t - 19)/1.5); let x = L;
+    const k = Math.min(1, (t - 23)/1.5); let x = L;
     g.font = '600 14px Inter'; g.textBaseline = 'middle'; g.textAlign = 'left';
     const yy = H - 24;
     label(g, Math.round(195*k) + ' features per trace:', x, yy, C['--ink'], '700 14px Inter'); x += g.measureText(Math.round(195*k) + ' features per trace:').width + 14;
@@ -282,8 +290,8 @@ const drawExtract = (g, W, H, t) => {
 };
 
 const VR = {
-  vPad: {name:'Padded to 8 KB', f1:0.749, lo:0.599, hi:0.874, p:0.02, obs:0.774, nm:0.494, nx:0.825, fam:[['sizes',0.670],['timing',0.670],['counts and direction',0.697]], top:2, hint:'fix-message-counts', t:25.2},
-  vPlain: {name:'No padding', f1:0.774, lo:0.642, hi:0.900, p:0.01, obs:0.875, nm:0.503, nx:0.700, fam:[['sizes',0.799],['timing',0.522],['counts and direction',0.723]], top:0, hint:'pad-messages', t:33.0}
+  vPad: {name:'Padded to 8 KB', f1:0.749, lo:0.599, hi:0.874, p:0.02, obs:0.774, nm:0.494, nx:0.825, fam:[['sizes',0.670],['timing',0.670],['counts and direction',0.697]], top:2, hint:'fix-message-counts', t:28.0},
+  vPlain: {name:'No padding', f1:0.774, lo:0.642, hi:0.900, p:0.01, obs:0.875, nm:0.503, nx:0.700, fam:[['sizes',0.799],['timing',0.522],['counts and direction',0.723]], top:0, hint:'pad-messages', t:38.8}
 };
 const LO = 0.4, HI = 1.0, P = v => ((v - LO)/(HI - LO)*100).toFixed(2) + '%';
 for (const [id, r] of Object.entries(VR)) {
@@ -298,18 +306,18 @@ for (const [id, r] of Object.entries(VR)) {
 
 const setPanels = t => {
   const s = STEPS.reduce((a, x, i) => t >= x.t ? i : a, 0);
-  for (let i = 0; i < 4; i++) { const b = $('st' + i); b.setAttribute('aria-current', i === s); b.classList.toggle('done', i < s); }
+  for (let i = 0; i < STEPS.length; i++) { const b = $('st' + i); b.setAttribute('aria-current', i === s); b.classList.toggle('done', i < s); }
   $('capT').textContent = STEPS[s].title; $('capS').textContent = STEPS[s].sub;
-  $('pAudit').classList.toggle('on', s === 2); $('pGate').classList.toggle('on', s === 3);
+  $('pAudit').classList.toggle('on', s === 2 || s === 3); $('pGate').classList.toggle('on', s === 4);
   for (const [id, r] of Object.entries(VR)) {
-    const on = s >= 2 && t >= r.t, el = $(id);
+    const on = (id === 'vPad' ? s >= 2 : s >= 3) && t >= r.t, el = $(id);
     el.classList.toggle('in', on);
     el.querySelector('.ci').style.width = on ? el.querySelector('.ci').dataset.w : '0';
     el.querySelector('.pt').style.opacity = on ? 1 : 0;
     el.querySelectorAll('.fam i').forEach(i => { i.style.width = on ? i.dataset.w : '0'; });
   }
-  [['g1',45.6],['g2',46.4],['g3',47.6]].forEach(([id, tt]) => $(id).classList.toggle('in', s === 3 && t >= tt));
-  $('g4').style.opacity = s === 3 && t >= 49.5 ? 1 : 0;
+  [['g1',48.6],['g2',49.4],['g3',50.6]].forEach(([id, tt]) => $(id).classList.toggle('in', s === 4 && t >= tt));
+  $('g4').style.opacity = s === 4 && t >= 52.4 ? 1 : 0;
   return s;
 };
 
@@ -317,29 +325,58 @@ const frame = () => {
   const cv = $('cv'), [g, W, H] = fit(cv);
   g.clearRect(0, 0, W, H);
   const s = setPanels(st.t);
-  if (DATA.length) { if (s === 0) drawCapture(g, W, H, st.t); else if (s === 1) drawExtract(g, W, H, st.t); }
+  if (DATA.length) {
+    if (s === 0) drawCapture(g, W, H, st.wait ? 2 + (performance.now()/1000) % 12 : st.t, st.t);
+    else if (s === 1) drawExtract(g, W, H, st.t);
+  }
   renderTerm();
 };
 let last = performance.now();
+st.cur = 0; st.wait = false;
+const stepEnd = i => i < STEPS.length - 1 ? STEPS[i + 1].t : END;
+const EPS = 0.0005;
+const setLabel = () => {
+  const p = $('play'), n = $('next');
+  const atEnd = st.cur === STEPS.length - 1 && st.wait;
+  p.textContent = st.play ? 'Pause' : atEnd ? 'Start again' : st.wait ? 'Next step' : st.t > 0 ? 'Resume' : 'Start';
+  n.classList.toggle('wait', st.wait && !atEnd);
+  $('prev').disabled = st.cur === 0 && !st.wait && st.t < 0.5;
+};
+const playStep = i => { i = Math.max(0, Math.min(STEPS.length - 1, i)); st.cur = i; st.t = STEPS[i].t; st.play = true; st.wait = false; setLabel(); frame(); };
+const finishStep = () => { st.t = stepEnd(st.cur) - EPS; st.play = false; st.wait = true; setLabel(); frame(); };
+const next = () => {
+  if (st.play) { finishStep(); return; }
+  if (st.wait) { if (st.cur < STEPS.length - 1) playStep(st.cur + 1); return; }
+  st.play = true; setLabel();
+};
+const prev = () => playStep(st.wait || st.t - STEPS[st.cur].t < 0.5 ? st.cur - 1 : st.cur - 1);
 const loop = now => {
   const dt = Math.min(0.1, (now - last)/1000); last = now;
-  if (st.play) { st.t += dt*st.speed; if (st.t >= END) { st.t = END; st.play = false; $('play').textContent = 'Run again'; } }
+  if (st.play) {
+    st.t += dt*st.speed;
+    if (st.t >= stepEnd(st.cur) - EPS) { st.t = stepEnd(st.cur) - EPS; st.play = false; st.wait = true; setLabel(); }
+  }
   frame(); requestAnimationFrame(loop);
 };
-const go = t => { st.t = t; frame(); };
 $('play').addEventListener('click', () => {
-  if (st.t >= END) { st.t = 0; st.play = true; }
-  else st.play = !st.play;
-  $('play').textContent = st.play ? 'Pause' : 'Run demo';
+  if (st.play) { st.play = false; setLabel(); return; }
+  if (st.wait) { if (st.cur === STEPS.length - 1) playStep(0); else playStep(st.cur + 1); return; }
+  st.play = true; setLabel();
 });
-const VIEW = [6, 22, 37, 50];
-STEPS.forEach((x, i) => $('st' + i).addEventListener('click', () => { st.play = false; $('play').textContent = 'Run demo'; go(VIEW[i]); }));
+$('next').addEventListener('click', next);
+$('prev').addEventListener('click', prev);
+STEPS.forEach((x, i) => $('st' + i).addEventListener('click', () => playStep(i)));
 $('speed').addEventListener('change', e => { st.speed = +e.target.value; });
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'SELECT') return;
-  if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
-  if (e.key === 'r' || e.key === 'R') { st.t = 0; st.play = true; $('play').textContent = 'Pause'; }
+  if (e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'Enter' || k === 'ArrowRight' || k === 'PageDown' || k === 'ArrowDown') { e.preventDefault(); next(); }
+  else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp' || k === 'Backspace') { e.preventDefault(); prev(); }
+  else if (k === ' ') { e.preventDefault(); $('play').click(); }
+  else if (k === 'r' || k === 'R') playStep(st.cur);
+  else if (k === 'Home') { st.cur = 0; st.t = 0; st.play = false; st.wait = false; setLabel(); frame(); }
 });
+setLabel();
 try { new MutationObserver(readCols).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']}); } catch (e) {}
 const boot = d => { DATA = d; frame(); };
 if (window.__TRACES__) boot(window.__TRACES__);
