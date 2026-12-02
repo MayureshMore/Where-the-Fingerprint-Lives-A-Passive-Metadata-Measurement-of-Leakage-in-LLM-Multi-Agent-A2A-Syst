@@ -1,0 +1,142 @@
+{
+  "what": "a2a-leakcheck cost: the four-attribute audit of D2's stored lan traces at V1",
+  "script": "scripts/measure_cost.py",
+  "script_sha256": "89d60bcea27c13c9b4f1b5defce27c954ea7e664ed5682a6d5fe81d556ba0aa2",
+  "argv": [
+    "~/a2a/venv-leakcheck/bin/python",
+    "~/measure_cost.py",
+    "run",
+    "--code",
+    ".",
+    "--jobs",
+    "4",
+    "--label",
+    "Raspberry Pi 5",
+    "--out",
+    "data/results/cost_v0.3.2/pi"
+  ],
+  "code": {
+    "version": "0.3.2",
+    "file": "a2a_leakcheck/__init__.py",
+    "own_package": true,
+    "checkout": "a2a-v032",
+    "expected_version": "0.3.2",
+    "package_hash": {
+      "files": 10,
+      "sha256": "54f14870b1db02ed0988606089e6db521734d072b8150eef971e38257ca46299"
+    },
+    "commit": "ae4126000338c68be622adce80c36ef24fe271b2",
+    "tag": "v0.3.2-safeiot",
+    "clean": true
+  },
+  "traces": {
+    "files": 2015,
+    "sha256": "95290c032716ae8b69009c5ed87e122cabd485a12acaf3a27127d2582d56ec59",
+    "pcaps": 1000,
+    "path": "data/raw_c2"
+  },
+  "host": {
+    "system": "Linux",
+    "kernel": "6.18.60+rpt-rpi-2712",
+    "arch": "aarch64",
+    "python": "3.13.5",
+    "python_implementation": "CPython",
+    "logical_cpus": 4,
+    "load_average_before": [
+      0.09,
+      0.06,
+      0.01
+    ],
+    "machine": "Raspberry Pi 5 Model B Rev 1.1",
+    "cpu": "Cortex-A76",
+    "physical_cores": 4,
+    "ram_bytes": 17001807872,
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "pi_before": {
+      "temp": "51.6'C",
+      "throttled": "0x0"
+    },
+    "ram_gib": 15.8,
+    "packages": {
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3",
+      "threadpoolctl": "3.6.0",
+      "PyYAML": "6.0.3",
+      "scapy": "2.7.0"
+    },
+    "threadpools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "version": "0.3.31.188.0",
+        "num_threads": 4
+      }
+    ],
+    "numpy_blas": {
+      "name": "scipy-openblas",
+      "version": "0.3.31.188.0"
+    },
+    "pi_after": {
+      "temp": "64.2'C",
+      "throttled": "0x0"
+    }
+  },
+  "command": {
+    "cwd": "the checkout (a2a-v032)",
+    "argv": [
+      "python",
+      "-m",
+      "a2a_leakcheck",
+      "run",
+      "data/raw_c2",
+      "--strip",
+      "--vantage",
+      "v1",
+      "--attributes",
+      "task_type,escalated,cloud_role,audit_null",
+      "--jobs",
+      "4",
+      "--label",
+      "Raspberry Pi 5",
+      "--out",
+      "OUT"
+    ],
+    "out": "OUT is --out",
+    "jobs": 4
+  },
+  "started": "2026-12-01T19:04:25-0800",
+  "ended": "2026-12-01T19:28:21-0800",
+  "exit_code": 0,
+  "wall_clock_s": 1435.426,
+  "cpu_user_s": 4904.66,
+  "cpu_system_s": 42.17,
+  "max_rss_one_process_mib": 204.2,
+  "report": {
+    "version": "0.3.2",
+    "git_commit": "ae4126000338c68be622adce80c36ef24fe271b2",
+    "git_dirty": false,
+    "total_s": 1432.5666248830967,
+    "stages_s": {
+      "collection": 2.683931411942467,
+      "extraction": 62.37228014599532,
+      "analysis": 1367.4836698860163
+    },
+    "workers": 4,
+    "peak_rss_children_mb": 204.171875,
+    "verdicts": {
+      "task_type": "LEAK",
+      "escalated": "LEAK",
+      "cloud_role": "LEAK",
+      "audit_null": "NO LEAK"
+    },
+    "p": {
+      "task_type": 0.01,
+      "escalated": 0.01,
+      "cloud_role": 0.01,
+      "audit_null": 0.2
+    }
+  },
+  "clean": true
+}

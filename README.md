@@ -111,7 +111,7 @@ features" as non-inferiority; every number in the paper and its file:
 | B3 (C2B3): C2's unpadded arm again on another day, 1,000 traces, new prompts | the same verdicts as C2 in 12 of 12 cells, macro-F1 within 0.024; trained on one session and tested on the other, every verdict holds but the learned tasks lose 0.08 to 0.27 (sensor vs fault 0.66 to 0.73) | `b3_audits.json`, `b3_cross_session_*.json` |
 | D1: the TLS control (paired cleartext and TLS arms, 864 traces) | LEAK for role, workflow and topology in both arms (0.58 to 1.00); TLS changes no verdict | `leakcheck/tls_control_*_own/report.json` |
 | Traces an auditor needs | LEAK from 20 per class (v1.0 evaluation: recall 1.00 on C2's task type, escalated and cloud role); NO LEAK is harder: with no signal, a two-class attribute stays INCONCLUSIVE in 12 of 20 draws at 125 per class and 5 of 20 at 375 | `paper2_tool_eval_c2.json`: `summary.sample_size`; `b1_power.json`: `measured`, `pooled_check` |
-| Cost of a four-attribute audit (one C2 arm and view, 1,000 traces) | 230 s on a laptop with 14 workers (0.3.0); 26 min 38 s on the Raspberry Pi 5 with 4 workers (0.1.0) | `leakcheck/c2_lan_v1_v030_cost/report.json`; `leakcheck_pi/time_c2_lan_v1.txt` |
+| Cost of a four-attribute audit (one C2 arm and view, 1,000 traces) | 219 s (3 min 39 s) on a laptop with 14 workers; 23 min 55 s on the Raspberry Pi 5 with 4 workers; both a2a-leakcheck 0.3.2, wall clock, timed by `scripts/measure_cost.py`; the same verdicts on both, which differ only in the permutation test's null model (audit_null p 0.08 and 0.20) | `cost_v0.3.2.md`, `cost_v0.3.2.json` |
 
 D1 is measured as a2a-leakcheck measures, every payload byte counted once. Its TLS − cleartext
 workflow difference is −0.083 [−0.137, −0.025] that way and −0.046 [−0.105, +0.015] with TCP
@@ -380,6 +380,9 @@ python scripts/compare_reports.py REPORT/report.json data/results/leakcheck/c2_l
 the edge agent and its model; the audit runs after collection, not alongside it), and keep it
 cool: `vcgencmd get_throttled` should read `0x0`. `scripts/compare_reports.py` checks that the
 Pi's verdicts and scores equal the laptop's and lists both runtimes and peak memory.
+`scripts/measure_cost.py` times paper 2's audit the same way on the laptop and the Pi and records
+the host, code and traces ([docs/LEAKCHECK.md](docs/LEAKCHECK.md#measuring-the-cost); the result is
+[`cost_v0.3.2.md`](data/results/cost_v0.3.2.md)).
 
 ### What else is here
 

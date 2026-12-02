@@ -1,0 +1,131 @@
+{
+  "what": "a2a-leakcheck cost: the four-attribute audit of D2's stored lan traces at V1",
+  "script": "scripts/measure_cost.py",
+  "script_sha256": "89d60bcea27c13c9b4f1b5defce27c954ea7e664ed5682a6d5fe81d556ba0aa2",
+  "argv": [
+    "venv/bin/python",
+    "scripts/measure_cost.py",
+    "run",
+    "--code",
+    "../p2-cost",
+    "--jobs",
+    "14",
+    "--label",
+    "laptop",
+    "--out",
+    "data/results/cost_v0.3.2/mac"
+  ],
+  "code": {
+    "version": "0.3.2",
+    "file": "a2a_leakcheck/__init__.py",
+    "own_package": true,
+    "checkout": "p2-cost",
+    "expected_version": "0.3.2",
+    "package_hash": {
+      "files": 10,
+      "sha256": "54f14870b1db02ed0988606089e6db521734d072b8150eef971e38257ca46299"
+    },
+    "commit": "ae4126000338c68be622adce80c36ef24fe271b2",
+    "tag": "v0.3.2-safeiot",
+    "clean": true
+  },
+  "traces": {
+    "files": 2015,
+    "sha256": "95290c032716ae8b69009c5ed87e122cabd485a12acaf3a27127d2582d56ec59",
+    "pcaps": 1000,
+    "path": "data/raw_c2"
+  },
+  "host": {
+    "system": "Darwin",
+    "kernel": "27.0.0",
+    "arch": "arm64",
+    "python": "3.12.1",
+    "python_implementation": "CPython",
+    "logical_cpus": 14,
+    "load_average_before": [
+      3.77,
+      8.01,
+      6.64
+    ],
+    "machine": "Mac15,11",
+    "cpu": "Apple M3 Max",
+    "physical_cores": 14,
+    "performance_cores": 10,
+    "efficiency_cores": 4,
+    "ram_bytes": 38654705664,
+    "os": "macOS 27.0.1 (26A434)",
+    "power": "AC Power",
+    "low_power_mode": null,
+    "ram_gib": 36.0,
+    "packages": {
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3",
+      "threadpoolctl": "3.6.0",
+      "PyYAML": "6.0.3",
+      "scapy": "2.7.0"
+    },
+    "threadpools": [],
+    "numpy_blas": {
+      "name": "accelerate",
+      "version": "unknown"
+    }
+  },
+  "command": {
+    "cwd": "the checkout (p2-cost)",
+    "argv": [
+      "python",
+      "-m",
+      "a2a_leakcheck",
+      "run",
+      "data/raw_c2",
+      "--strip",
+      "--vantage",
+      "v1",
+      "--attributes",
+      "task_type,escalated,cloud_role,audit_null",
+      "--jobs",
+      "14",
+      "--label",
+      "laptop",
+      "--out",
+      "OUT"
+    ],
+    "out": "OUT is --out",
+    "jobs": 14
+  },
+  "started": "2026-12-01T15:47:09-0800",
+  "ended": "2026-12-01T15:50:48-0800",
+  "exit_code": 0,
+  "wall_clock_s": 219.43,
+  "cpu_user_s": 1518.25,
+  "cpu_system_s": 30.12,
+  "max_rss_one_process_mib": 319.0,
+  "report": {
+    "version": "0.3.2",
+    "git_commit": "ae4126000338c68be622adce80c36ef24fe271b2",
+    "git_dirty": false,
+    "total_s": 218.10843437499716,
+    "stages_s": {
+      "collection": 1.2393938330060337,
+      "extraction": 22.97601904097246,
+      "analysis": 193.78656633300125
+    },
+    "workers": 14,
+    "peak_rss_children_mb": 319.03125,
+    "verdicts": {
+      "task_type": "LEAK",
+      "escalated": "LEAK",
+      "cloud_role": "LEAK",
+      "audit_null": "NO LEAK"
+    },
+    "p": {
+      "task_type": 0.01,
+      "escalated": 0.01,
+      "cloud_role": 0.01,
+      "audit_null": 0.08
+    }
+  },
+  "clean": true
+}

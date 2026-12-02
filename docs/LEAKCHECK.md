@@ -170,8 +170,9 @@ Two settings of the permutation test are worth changing for a purpose; the defau
 
 - `--null-model gbt` when reports from different machines are compared (a `--baseline` made on
   another platform, or the Pi against the Mac): the light forest's fit differs across platforms and
-  moves p with it (C2 lan V1 audit_null: 0.22 on the Pi, 0.07 on the Mac), while the GBT gave the same
-  value at every stage on both. Each test takes 6 to 10 times as long on the Mac and 40 times on a Pi.
+  moves p with it (C2 lan V1 audit_null: 0.20 on the Pi, 0.08 on the Mac with 0.3.2, `cost_v0.3.2.md`;
+  0.22 and 0.07 with 0.1.0), while the GBT gave the same value at every stage on both. Each test
+  takes 6 to 10 times as long on the Mac and 40 times on a Pi.
 - `--perm-max 999` when the exact p near 0.05 matters: it extends only p-values in [0.02, 0.20]
   after the first 99. In round 2 it extended 10 of 42 tests, changed no verdict, and made the tests
   it extended 5 to 9 times as long.
@@ -189,9 +190,68 @@ can still carry the leak.
 
 The audit needs only `requirements-leakcheck.txt` (Python 3.11+): numpy, SciPy, scikit-learn,
 joblib, threadpoolctl, PyYAML and scapy, at the versions in `requirements-lock.txt`. PyTorch is
-not needed (`models/` and `evaluation/` import their deep-model code lazily). The committed Pi
-timing (`data/results/leakcheck_pi/`) is a full audit of C2's unpadded arm at V1 with one worker per
-core, with the Pi's agents stopped so that they do not compete for the cores:
+not needed (`models/` and `evaluation/` import their deep-model code lazily).
+
+### Measuring the cost
+
+Paper 2's cost figures come from `scripts/measure_cost.py`, run the same way on the laptop and the
+Pi. It times the paper's four-attribute audit of D2's stored unpadded traces at V1 (C2's lan arm,
+`data/raw_c2`, 1,000 traces; nothing is captured) from a clean checkout at the release tag:
+
+- `run` stops (exit 2) unless the a2a-leakcheck it runs is 0.3.2 and is that checkout's own package.
+  It then writes `cost.json` beside the audit's report: the wall-clock time of the whole process, CPU
+  time, the largest single process, the host (machine, CPU, RAM, OS, Python, the analysis packages
+  and their BLAS, the load before the run; on the Pi the SoC temperature and throttling before and
+  after), the checkout's commit, tag and cleanliness, and hashes of the package, the traces and the
+  script.
+- `compare` checks each run's verdicts against the stored D2 report and sets the runs against each
+  other: every field `scripts/compare_reports.py` compares, the verdicts and p-values that differ, and
+  whether every difference lies in the permutation test's null model.
+
+The script uses only the standard library, so the Pi's leakcheck venv runs it. With the Pi's agents
+and model server stopped:
+
+```bash
+# on the Mac: a clean worktree at the tag, with the stored traces linked into it
+git worktree add --detach ../p2-cost v0.3.2-safeiot
+ln -s "../../$(basename "$PWD")/data/raw_c2" ../p2-cost/data/raw_c2
+venv/bin/python scripts/measure_cost.py run --code ../p2-cost --jobs 14 --label laptop \
+    --out data/results/cost_v0.3.2/mac
+
+# on the Pi: a clean clone at the tag (REPO is this repository's URL), so the report records its commit
+git clone --depth 1 --branch v0.3.2-safeiot "$REPO" ~/a2a-v032
+
+# on the Mac: the stored traces and the script to the Pi (address and login in configs/c2_network.conf)
+. configs/c2_network.conf
+rsync -a data/raw_c2 "$C2_PI_USER@${C2_PI}:a2a-v032/data/"
+scp scripts/measure_cost.py "$C2_PI_USER@${C2_PI}:measure_cost.py"
+
+# on the Pi, in tmux, with the agents and Ollama stopped (sudo systemctl stop ollama); --check first
+cd ~/a2a-v032 && ~/a2a/venv-leakcheck/bin/python ~/measure_cost.py run --code . --jobs 4 \
+    --label "Raspberry Pi 5" --out data/results/cost_v0.3.2/pi
+
+# on the Mac: the Pi's results back, then the comparison (writes cost_v0.3.2.json and .md)
+scp -r "$C2_PI_USER@${C2_PI}:a2a-v032/data/results/cost_v0.3.2/pi" data/results/cost_v0.3.2/
+venv/bin/python scripts/measure_cost.py compare --stored data/results/leakcheck/c2_lan_v1/report.json \
+    data/results/cost_v0.3.2/mac data/results/cost_v0.3.2/pi --out data/results/cost_v0.3.2.md
+```
+
+The result (Dec 1, 2026), in [`cost_v0.3.2.md`](../data/results/cost_v0.3.2.md): 3 min 39 s
+(219.4 s) on the laptop (M3 Max, 14 workers) and 23 min 55 s (1,435.4 s) on the Raspberry Pi 5
+(4 workers, not throttled). Both runs used a2a-leakcheck 0.3.2 from a clean checkout at
+`v0.3.2-safeiot`, with the same package hash, traces and script. Both give the stored report's
+verdicts (LEAK, LEAK, LEAK, NO LEAK) and the same macro-F1 on all four attributes. They differ
+only in the permutation test's null model: 17 fields, 16 under `validation.permutation` and one
+decision summary that quotes p. Among them, one p moves: audit_null's, 0.08 on the laptop and 0.20
+on the Pi.
+
+### Earlier records
+
+Before Dec 1 the cost came from two other runs, which stay in the repository. The laptop's 230 s
+was a2a-leakcheck 0.3.0's own total (`data/results/leakcheck/c2_lan_v1_v030_cost/report.json`,
+`runtime.total_s`).
+The Pi's 26 min 38 s was 0.1.0 under GNU time (`data/results/leakcheck_pi/`), from an rsync copy of the
+code with the Pi's agents stopped:
 
 ```bash
 # on the Mac: code (as in LAN_SETUP.md), the commit it is, and the captures; the Pi's address and
@@ -219,9 +279,9 @@ largest single process, main or worker (GNU time does not add the workers up); t
 section gives the time per stage and the peak memory of the main process and of one worker after each
 stage. `scripts/compare_reports.py` sets the Pi's report against the Mac's
 (`compare_c2_lan_v1.txt`): every GBT number agreed; the permutation test's p-values did not (audit_null
-0.22 on the Pi, 0.07 on the Mac). The light random forest that scores the test already differs on the
-real labels (macro-F1 0.2616 on the Pi, 0.2704 on the Mac); `scripts/pvalue_diagnostics.py` traces it
-stage by stage (paper 2 round 2).
+0.22 on the Pi, 0.07 on the Mac, permuting by trace as 0.1.0 does). The light random forest that scores
+the test already differs on the real labels (macro-F1 0.2616 on the Pi, 0.2704 on the Mac);
+`scripts/pvalue_diagnostics.py` traces it stage by stage (paper 2 round 2).
 The rsync copy has no `.git`, so its reports say `git_commit: null`; `COMMIT` names the commit for the
 diagnostics.
 

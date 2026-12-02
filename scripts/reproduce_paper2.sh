@@ -57,9 +57,10 @@
 #
 # Not rebuilt here, because they measure live systems or another machine: the TLS scanners
 # (baselines/run_tls_scanners.sh), the WAN emulation's round trip (c2_wan_emulation.json, the guard),
-# the collection records (docs/ROUND2_SESSIONS.md), the Raspberry Pi's timing (leakcheck_pi) and its
-# side of A6 (paper2_pvalue_pi.json, paper2_pvalue_compare.json), and the laptop's run time
-# (leakcheck/c2_lan_v1_v030_cost).
+# the collection records (docs/ROUND2_SESSIONS.md), the Pi's side of A6 (paper2_pvalue_pi.json,
+# paper2_pvalue_compare.json), and the audit's cost on the laptop and the Pi: cost_v0.3.2.{json,md}
+# and cost_v0.3.2/, from scripts/measure_cost.py (docs/LEAKCHECK.md, "Measuring the cost"), and the
+# earlier records it replaces in the paper (leakcheck/c2_lan_v1_v030_cost, leakcheck_pi).
 #
 # Inputs: the paper 2 data release (DATA.md), unzipped into the repository root: Zenodo version 1.0 for
 # C2 and the TLS control, version 1.1 for C2B1, C2B1X and C2B3, version 1.2 for C2B1M and C2B2.

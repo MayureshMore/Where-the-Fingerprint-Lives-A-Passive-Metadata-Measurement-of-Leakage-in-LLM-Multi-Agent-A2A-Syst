@@ -1,0 +1,586 @@
+{
+  "stored": {
+    "path": "data/results/leakcheck/c2_lan_v1/report.json",
+    "version": "0.1.0",
+    "perm_unit": "sample (before 0.3.0)"
+  },
+  "script_sha256": "89d60bcea27c13c9b4f1b5defce27c954ea7e664ed5682a6d5fe81d556ba0aa2",
+  "runs": [
+    {
+      "dir": "data/results/cost_v0.3.2/mac",
+      "label": "laptop",
+      "host": {
+        "system": "Darwin",
+        "kernel": "27.0.0",
+        "arch": "arm64",
+        "python": "3.12.1",
+        "python_implementation": "CPython",
+        "logical_cpus": 14,
+        "load_average_before": [
+          3.77,
+          8.01,
+          6.64
+        ],
+        "machine": "Mac15,11",
+        "cpu": "Apple M3 Max",
+        "physical_cores": 14,
+        "performance_cores": 10,
+        "efficiency_cores": 4,
+        "ram_bytes": 38654705664,
+        "os": "macOS 27.0.1 (26A434)",
+        "power": "AC Power",
+        "low_power_mode": null,
+        "ram_gib": 36.0,
+        "packages": {
+          "numpy": "2.4.6",
+          "scipy": "1.17.1",
+          "scikit-learn": "1.9.0",
+          "joblib": "1.5.3",
+          "threadpoolctl": "3.6.0",
+          "PyYAML": "6.0.3",
+          "scapy": "2.7.0"
+        },
+        "threadpools": [],
+        "numpy_blas": {
+          "name": "accelerate",
+          "version": "unknown"
+        }
+      },
+      "code": {
+        "version": "0.3.2",
+        "file": "a2a_leakcheck/__init__.py",
+        "own_package": true,
+        "checkout": "p2-cost",
+        "expected_version": "0.3.2",
+        "package_hash": {
+          "files": 10,
+          "sha256": "54f14870b1db02ed0988606089e6db521734d072b8150eef971e38257ca46299"
+        },
+        "commit": "ae4126000338c68be622adce80c36ef24fe271b2",
+        "tag": "v0.3.2-safeiot",
+        "clean": true
+      },
+      "traces": {
+        "files": 2015,
+        "sha256": "95290c032716ae8b69009c5ed87e122cabd485a12acaf3a27127d2582d56ec59",
+        "pcaps": 1000,
+        "path": "data/raw_c2"
+      },
+      "command": {
+        "cwd": "the checkout (p2-cost)",
+        "argv": [
+          "python",
+          "-m",
+          "a2a_leakcheck",
+          "run",
+          "data/raw_c2",
+          "--strip",
+          "--vantage",
+          "v1",
+          "--attributes",
+          "task_type,escalated,cloud_role,audit_null",
+          "--jobs",
+          "14",
+          "--label",
+          "laptop",
+          "--out",
+          "OUT"
+        ],
+        "out": "OUT is --out",
+        "jobs": 14
+      },
+      "argv": [
+        "venv/bin/python",
+        "scripts/measure_cost.py",
+        "run",
+        "--code",
+        "../p2-cost",
+        "--jobs",
+        "14",
+        "--label",
+        "laptop",
+        "--out",
+        "data/results/cost_v0.3.2/mac"
+      ],
+      "script_sha256": "89d60bcea27c13c9b4f1b5defce27c954ea7e664ed5682a6d5fe81d556ba0aa2",
+      "started": "2026-12-01T15:47:09-0800",
+      "exit_code": 0,
+      "wall_clock_s": 219.43,
+      "report_total_s": 218.10843437499716,
+      "workers": 14,
+      "cpu_user_s": 1518.25,
+      "cpu_system_s": 30.12,
+      "max_rss_one_process_mib": 319.0,
+      "clean": true,
+      "verdicts_vs_stored": [
+        {
+          "attribute": "task_type",
+          "stored": "LEAK",
+          "run": "LEAK",
+          "same": true,
+          "macro_f1": [
+            0.9670276532937275,
+            0.9670276532937275
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "escalated",
+          "stored": "LEAK",
+          "run": "LEAK",
+          "same": true,
+          "macro_f1": [
+            1.0,
+            1.0
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "cloud_role",
+          "stored": "LEAK",
+          "run": "LEAK",
+          "same": true,
+          "macro_f1": [
+            0.9984984954924835,
+            0.9984984954924835
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "audit_null",
+          "stored": "NO LEAK",
+          "run": "NO LEAK",
+          "same": true,
+          "macro_f1": [
+            0.2500289360542252,
+            0.2500289360542252
+          ],
+          "p": [
+            0.07,
+            0.08
+          ]
+        }
+      ],
+      "verdicts_match_stored": true
+    },
+    {
+      "dir": "data/results/cost_v0.3.2/pi",
+      "label": "Raspberry Pi 5",
+      "host": {
+        "system": "Linux",
+        "kernel": "6.18.60+rpt-rpi-2712",
+        "arch": "aarch64",
+        "python": "3.13.5",
+        "python_implementation": "CPython",
+        "logical_cpus": 4,
+        "load_average_before": [
+          0.09,
+          0.06,
+          0.01
+        ],
+        "machine": "Raspberry Pi 5 Model B Rev 1.1",
+        "cpu": "Cortex-A76",
+        "physical_cores": 4,
+        "ram_bytes": 17001807872,
+        "os": "Debian GNU/Linux 13 (trixie)",
+        "pi_before": {
+          "temp": "51.6'C",
+          "throttled": "0x0"
+        },
+        "ram_gib": 15.8,
+        "packages": {
+          "numpy": "2.4.6",
+          "scipy": "1.17.1",
+          "scikit-learn": "1.9.0",
+          "joblib": "1.5.3",
+          "threadpoolctl": "3.6.0",
+          "PyYAML": "6.0.3",
+          "scapy": "2.7.0"
+        },
+        "threadpools": [
+          {
+            "user_api": "blas",
+            "internal_api": "openblas",
+            "version": "0.3.31.188.0",
+            "num_threads": 4
+          }
+        ],
+        "numpy_blas": {
+          "name": "scipy-openblas",
+          "version": "0.3.31.188.0"
+        },
+        "pi_after": {
+          "temp": "64.2'C",
+          "throttled": "0x0"
+        }
+      },
+      "code": {
+        "version": "0.3.2",
+        "file": "a2a_leakcheck/__init__.py",
+        "own_package": true,
+        "checkout": "a2a-v032",
+        "expected_version": "0.3.2",
+        "package_hash": {
+          "files": 10,
+          "sha256": "54f14870b1db02ed0988606089e6db521734d072b8150eef971e38257ca46299"
+        },
+        "commit": "ae4126000338c68be622adce80c36ef24fe271b2",
+        "tag": "v0.3.2-safeiot",
+        "clean": true
+      },
+      "traces": {
+        "files": 2015,
+        "sha256": "95290c032716ae8b69009c5ed87e122cabd485a12acaf3a27127d2582d56ec59",
+        "pcaps": 1000,
+        "path": "data/raw_c2"
+      },
+      "command": {
+        "cwd": "the checkout (a2a-v032)",
+        "argv": [
+          "python",
+          "-m",
+          "a2a_leakcheck",
+          "run",
+          "data/raw_c2",
+          "--strip",
+          "--vantage",
+          "v1",
+          "--attributes",
+          "task_type,escalated,cloud_role,audit_null",
+          "--jobs",
+          "4",
+          "--label",
+          "Raspberry Pi 5",
+          "--out",
+          "OUT"
+        ],
+        "out": "OUT is --out",
+        "jobs": 4
+      },
+      "argv": [
+        "~/a2a/venv-leakcheck/bin/python",
+        "~/measure_cost.py",
+        "run",
+        "--code",
+        ".",
+        "--jobs",
+        "4",
+        "--label",
+        "Raspberry Pi 5",
+        "--out",
+        "data/results/cost_v0.3.2/pi"
+      ],
+      "script_sha256": "89d60bcea27c13c9b4f1b5defce27c954ea7e664ed5682a6d5fe81d556ba0aa2",
+      "started": "2026-12-01T19:04:25-0800",
+      "exit_code": 0,
+      "wall_clock_s": 1435.426,
+      "report_total_s": 1432.5666248830967,
+      "workers": 4,
+      "cpu_user_s": 4904.66,
+      "cpu_system_s": 42.17,
+      "max_rss_one_process_mib": 204.2,
+      "clean": true,
+      "verdicts_vs_stored": [
+        {
+          "attribute": "task_type",
+          "stored": "LEAK",
+          "run": "LEAK",
+          "same": true,
+          "macro_f1": [
+            0.9670276532937275,
+            0.9670276532937275
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "escalated",
+          "stored": "LEAK",
+          "run": "LEAK",
+          "same": true,
+          "macro_f1": [
+            1.0,
+            1.0
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "cloud_role",
+          "stored": "LEAK",
+          "run": "LEAK",
+          "same": true,
+          "macro_f1": [
+            0.9984984954924835,
+            0.9984984954924835
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "audit_null",
+          "stored": "NO LEAK",
+          "run": "NO LEAK",
+          "same": true,
+          "macro_f1": [
+            0.2500289360542252,
+            0.2500289360542252
+          ],
+          "p": [
+            0.07,
+            0.2
+          ]
+        }
+      ],
+      "verdicts_match_stored": true
+    }
+  ],
+  "pairs": [
+    {
+      "a": "data/results/cost_v0.3.2/mac",
+      "b": "data/results/cost_v0.3.2/pi",
+      "same": false,
+      "differences": [
+        {
+          "path": "attributes.audit_null.decision.summary",
+          "a": "NO LEAK: the interval is at most chance + margin (upper bound 0.275 <= 0.300), and the permutation test finds no signal (p = 0.080 > 0.05)",
+          "b": "NO LEAK: the interval is at most chance + margin (upper bound 0.275 <= 0.300), and the permutation test finds no signal (p = 0.200 > 0.05)",
+          "kind": "text, numbers only"
+        },
+        {
+          "path": "attributes.audit_null.validation.permutation.null_max",
+          "a": 0.27886341978534324,
+          "b": 0.28497624782643244,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.audit_null.validation.permutation.null_mean",
+          "a": 0.2469303046559764,
+          "b": 0.24686634677782565,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.audit_null.validation.permutation.null_verdicts.INCONCLUSIVE",
+          "a": 4,
+          "b": 5,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.audit_null.validation.permutation.null_verdicts.NO LEAK",
+          "a": 95,
+          "b": 94,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.audit_null.validation.permutation.observed_macro_f1",
+          "a": 0.27035555297972863,
+          "b": 0.2616061323930031,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.audit_null.validation.permutation.p_value",
+          "a": 0.08,
+          "b": 0.2,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.cloud_role.validation.permutation.null_max",
+          "a": 0.5692259255792581,
+          "b": 0.5607855784899511,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.cloud_role.validation.permutation.null_mean",
+          "a": 0.49931146670292426,
+          "b": 0.49917491813603765,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.cloud_role.validation.permutation.null_verdicts.INCONCLUSIVE",
+          "a": 30,
+          "b": 28,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.cloud_role.validation.permutation.null_verdicts.NO LEAK",
+          "a": 69,
+          "b": 71,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.escalated.validation.permutation.null_max",
+          "a": 0.5432393132665931,
+          "b": 0.5479856242789954,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.escalated.validation.permutation.null_mean",
+          "a": 0.49970922519531763,
+          "b": 0.5001554363871763,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.task_type.validation.permutation.null_max",
+          "a": 0.3032865790568936,
+          "b": 0.3033525951945391,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.task_type.validation.permutation.null_mean",
+          "a": 0.2490430385320265,
+          "b": 0.24823071591523452,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.task_type.validation.permutation.null_verdicts.INCONCLUSIVE",
+          "a": 6,
+          "b": 7,
+          "kind": "null model"
+        },
+        {
+          "path": "attributes.task_type.validation.permutation.null_verdicts.NO LEAK",
+          "a": 93,
+          "b": 92,
+          "kind": "null model"
+        }
+      ],
+      "verdicts_differ": [],
+      "p_differ": [
+        {
+          "attribute": "audit_null",
+          "verdict": [
+            "NO LEAK",
+            "NO LEAK"
+          ],
+          "macro_f1": [
+            0.2500289360542252,
+            0.2500289360542252
+          ],
+          "p": [
+            0.08,
+            0.2
+          ]
+        }
+      ],
+      "macro_f1_differ": [],
+      "only_null_model": true,
+      "same_code": true,
+      "same_traces": true,
+      "same_script": true,
+      "packages": [
+        {
+          "package": "numpy",
+          "a": "2.4.6",
+          "b": "2.4.6"
+        },
+        {
+          "package": "scipy",
+          "a": "1.17.1",
+          "b": "1.17.1"
+        },
+        {
+          "package": "scikit-learn",
+          "a": "1.9.0",
+          "b": "1.9.0"
+        },
+        {
+          "package": "joblib",
+          "a": "1.5.3",
+          "b": "1.5.3"
+        },
+        {
+          "package": "threadpoolctl",
+          "a": "3.6.0",
+          "b": "3.6.0"
+        },
+        {
+          "package": "PyYAML",
+          "a": "6.0.3",
+          "b": "6.0.3"
+        },
+        {
+          "package": "scapy",
+          "a": "2.7.0",
+          "b": "2.7.0"
+        }
+      ],
+      "attributes": [
+        {
+          "attribute": "task_type",
+          "verdict": [
+            "LEAK",
+            "LEAK"
+          ],
+          "macro_f1": [
+            0.9670276532937275,
+            0.9670276532937275
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "escalated",
+          "verdict": [
+            "LEAK",
+            "LEAK"
+          ],
+          "macro_f1": [
+            1.0,
+            1.0
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "cloud_role",
+          "verdict": [
+            "LEAK",
+            "LEAK"
+          ],
+          "macro_f1": [
+            0.9984984954924835,
+            0.9984984954924835
+          ],
+          "p": [
+            0.01,
+            0.01
+          ]
+        },
+        {
+          "attribute": "audit_null",
+          "verdict": [
+            "NO LEAK",
+            "NO LEAK"
+          ],
+          "macro_f1": [
+            0.2500289360542252,
+            0.2500289360542252
+          ],
+          "p": [
+            0.08,
+            0.2
+          ]
+        }
+      ]
+    }
+  ]
+}
