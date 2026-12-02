@@ -307,11 +307,14 @@ def compare(a: argparse.Namespace) -> int:
             "same_script": base["cost"]["script_sha256"] == other["cost"]["script_sha256"],
             "packages": [{"package": p, "a": x, "b": y} for p, x, y in pk], "attributes": cmp["attributes"]})
     out = Path(a.out)
-    out.with_suffix(".json").write_text(json.dumps(res, indent=2) + "\n")
-    out.with_suffix(".md").write_text(_markdown(res) + "\n")
+    if out.suffix in (".json", ".md"):                 # OUT given with either extension
+        out = out.with_suffix("")
+    js, md = out.with_name(out.name + ".json"), out.with_name(out.name + ".md")   # not with_suffix: v0.3.2
+    js.write_text(json.dumps(res, indent=2) + "\n")
+    md.write_text(_markdown(res) + "\n")
     ok = all(r["verdicts_match_stored"] and r["clean"] and r["exit_code"] == 0 for r in res["runs"]) and \
         all(p["only_null_model"] and not p["verdicts_differ"] for p in res["pairs"])
-    print(f"wrote {out.with_suffix('.json')} and {out.with_suffix('.md')}; "
+    print(f"wrote {js} and {md}; "
           f"{'every check passed' if ok else 'a check FAILED: see the file'}")
     return 0 if ok else 1
 
@@ -420,7 +423,8 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("compare", help="check the runs against the stored report and each other")
     c.add_argument("--stored", required=True, help="the stored D2 report.json")
     c.add_argument("runs", nargs="+", help="run folders (each with cost.json and report.json); the first is compared with each other")
-    c.add_argument("--out", required=True, help="output path without suffix: writes OUT.json and OUT.md")
+    c.add_argument("--out", required=True,
+                   help="output path, with or without .md or .json: writes OUT.json and OUT.md")
     a = ap.parse_args(argv)
     return run(a) if a.mode == "run" else compare(a)
 
